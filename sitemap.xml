@@ -1,135 +1,140 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <!--
-    The Classpect Connector — sitemap
-
-    Only REAL HTML pages live here. The site's classpect/class/aspect
-    routes (e.g. /#/classpect/witch-of-light) are hash fragments, and
-    Google strips fragments before deduplication, so listing them
-    would have made every classpect URL look like a duplicate of the
-    root page — which is what tanked indexing through April 2026.
-    The 144 classpect detail pages are intentionally omitted; revisit
-    once they're served at real pathnames (static-generation pass or
-    a 404.html SPA rewrite).
-  -->
-
-  <!-- ── Top-level pages ─────────────────────────────────────────── -->
   <url>
     <loc>https://cjroshi.github.io/the-classpect-connector/</loc>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://cjroshi.github.io/the-classpect-connector/about.html</loc>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://cjroshi.github.io/the-classpect-connector/theory.html</loc>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://cjroshi.github.io/the-classpect-connector/faq.html</loc>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://cjroshi.github.io/the-classpect-connector/credits.html</loc>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://cjroshi.github.io/the-classpect-connector/rungs.html</loc>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
-
-  <!-- ── Curated session-list pages ──────────────────────────────── -->
+  <url>
+    <loc>https://cjroshi.github.io/the-classpect-connector/resources.html</loc>
+    <lastmod>2026-11-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
   <url>
     <loc>https://cjroshi.github.io/the-classpect-connector/balanced.html</loc>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://cjroshi.github.io/the-classpect-connector/symmetric.html</loc>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://cjroshi.github.io/the-classpect-connector/canon.html</loc>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://cjroshi.github.io/the-classpect-connector/prospit.html</loc>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://cjroshi.github.io/the-classpect-connector/derse.html</loc>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://cjroshi.github.io/the-classpect-connector/email-of-equius.html</loc>
-    <changefreq>yearly</changefreq>
-    <priority>0.4</priority>
-  </url>
-
-  <!-- ── Tag / cohort pages ──────────────────────────────────────── -->
-  <url>
     <loc>https://cjroshi.github.io/the-classpect-connector/tag/homestuck.html</loc>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://cjroshi.github.io/the-classpect-connector/tag/sburb-beta.html</loc>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://cjroshi.github.io/the-classpect-connector/tag/sburb-alpha.html</loc>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://cjroshi.github.io/the-classpect-connector/tag/sgrub-beta.html</loc>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://cjroshi.github.io/the-classpect-connector/tag/sgrub-alpha.html</loc>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://cjroshi.github.io/the-classpect-connector/tag/cherubs.html</loc>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://cjroshi.github.io/the-classpect-connector/tag/hiveswap.html</loc>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://cjroshi.github.io/the-classpect-connector/tag/beyond-canon.html</loc>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://cjroshi.github.io/the-classpect-connector/tag/influencers.html</loc>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://cjroshi.github.io/the-classpect-connector/tag/oc-session.html</loc>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://cjroshi.github.io/the-classpect-connector/tag/predictions.html</loc>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
