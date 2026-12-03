@@ -433,6 +433,8 @@ const AspectsSection = () => (
         const noBgPng = `${SITE_ROOT}images/aspects/no-bg/${low}.png`;
         const bgSvg   = `${SITE_ROOT}images/aspects/with-bg/${low}bg.svg`;
         const bgPng   = `${SITE_ROOT}images/aspects/with-bg/${low}bg.png`;
+        const olSvg   = `${SITE_ROOT}images/aspects/outline/${low}.svg`;
+        const olPng   = `${SITE_ROOT}images/aspects/outline/${low}.png`;
         return (
           <React.Fragment key={asp}>
             <AssetTile
@@ -449,6 +451,14 @@ const AspectsSection = () => (
               downloads={[
                 { ext: 'svg', src: bgSvg, filename: `${low}bg.svg` },
                 { ext: 'png', src: bgPng, filename: `${low}bg.png` },
+              ]}
+            />
+            <AssetTile
+              thumbUrl={olPng}
+              label={`${asp} (outline)`}
+              downloads={[
+                { ext: 'svg', src: olSvg, filename: `${low}-outline.svg` },
+                { ext: 'png', src: olPng, filename: `${low}-outline.png` },
               ]}
             />
           </React.Fragment>
