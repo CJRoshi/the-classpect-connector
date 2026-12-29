@@ -28,6 +28,7 @@
   <script type="text/babel" src="../components/header.js"></script>
   <script type="text/babel" src="../components/searchbar.js"></script>
   <script type="text/babel" src="../components/footer.js"></script>
+  <script type="text/babel" src="../components/tag-page.js"></script>
 
   <style>
     @font-face {
@@ -72,121 +73,27 @@
 <div id="root"></div>
 
 <script type="text/babel">
-const defaultTheme = {
-  bg: "#626262",
-  contentBg: "#d0d0d0",
-  textColor: "#000000",
-  accentBg: "#a0a0a0",
-  isDark: false,
-};
+const { useState, useEffect } = React;
 
 const SESSIONS = [
-  {
-    label: 'SGRUB Alpha',
-    subtitle: 'Beforan Trolls',
-    href: '../tag/sgrub-alpha.html',
-    color: '#888888',
-  },
-  {
-    label: 'SGRUB Beta',
-    subtitle: 'Alternian Trolls',
-    href: '../tag/sgrub-beta.html',
-    color: '#888888',
-  },
-  {
-    label: 'SBURB Beta',
-    subtitle: 'Four Kids (And A Game They Played Together)',
-    href: '../tag/sburb-beta.html',
-    color: '#888888',
-  },
-  {
-    label: 'SBURB Alpha',
-    subtitle: 'Four Kids (And A Game That Fell Apart)',
-    href: '../tag/sburb-alpha.html',
-    color: '#888888',
-  },
-  {
-    label: 'The Cherubs',
-    subtitle: 'Caliborn, Calliope',
-    href: '../tag/cherubs.html',
-    color: '#888888',
-  },
+  { label: 'SGRUB Alpha',  subtitle: 'Beforan Trolls',                              href: '../tag/sgrub-alpha.html' },
+  { label: 'SGRUB Beta',   subtitle: 'Alternian Trolls',                            href: '../tag/sgrub-beta.html' },
+  { label: 'SBURB Beta',   subtitle: 'Four Kids (And A Game They Played Together)', href: '../tag/sburb-beta.html' },
+  { label: 'SBURB Alpha',  subtitle: 'Four Kids (And A Game That Fell Apart)',      href: '../tag/sburb-alpha.html' },
+  { label: 'The Cherubs',  subtitle: 'Caliborn, Calliope',                          href: '../tag/cherubs.html' },
 ];
 
-const HomestuckPage = () => {
-  const handleNavigate = path => { window.location.href = `../index.html#${path}`; };
-
-  return (
-    <div style={{ backgroundColor: defaultTheme.bg, minHeight: '100vh' }}>
-      <Header onNavigate={handleNavigate} theme={defaultTheme}/>
-
-      <div className="px-3 sm:px-6">
-        <div className="max-w-4xl mx-auto">
-          <SearchBar onNavigate={handleNavigate} theme={defaultTheme}/>
-        </div>
-      </div>
-
-      <div className="px-3 sm:px-6 pb-6">
-        <div className="max-w-4xl mx-auto">
-          <div style={{
-            backgroundColor: defaultTheme.contentBg,
-            color: defaultTheme.textColor,
-            padding: '24px',
-            borderRadius: '8px',
-            boxShadow: '0 4px 6px rgba(0,0,0,0.3)',
-            border: `2px solid ${defaultTheme.accentBg}`,
-          }}>
-            <div className="text-center mb-6">
-              <h1 className="font-typostuck-title mb-2">Homestuck</h1>
-              <p className="font-courier italic" style={{ fontSize: '1.1rem', color: '#4b5563' }}>
-                A webcomic about kids and games and stuff.
-              </p>
-            </div>
-
-            <div className="space-y-3">
-              {SESSIONS.map(session => (
-                <div key={session.label}
-                  className="border-l-4 pl-4"
-                  style={{ borderColor: defaultTheme.accentBg }}
-                >
-                  {session.locked ? (
-                    <div className="flex items-baseline gap-3">
-                      <span className="homestuck-command" style={{ color: '#999' }}>
-                        {session.label}
-                      </span>
-                      <span className="font-courier" style={{ color: '#999', fontSize: '0.9rem' }}>
-                        — {session.subtitle}
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="flex items-baseline gap-3">
-                      <a href={session.href}
-                        className="homestuck-command hover:underline"
-                        style={{ textDecoration: 'none', color: '#000' }}
-                      >
-                        {session.label}
-                      </a>
-                      <span className="font-courier italic"
-                        style={{ color: '#4b5563', fontSize: '0.9rem' }}
-                      >
-                        — {session.subtitle}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <Footer theme={defaultTheme}/>
-        </div>
-      </div>
-    </div>
-  );
+const config = {
+  sections: [{
+    title: 'Homestuck',
+    subtitle: 'A webcomic about kids and games and stuff.',
+    items: SESSIONS,
+    itemClass: 'homestuck-command',
+  }],
 };
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
-root.render(<HomestuckPage/>);
+root.render(<TagListPage config={config} />);
 </script>
 </body>
 </html>

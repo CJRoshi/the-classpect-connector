@@ -1,0 +1,16 @@
+{
+  "visited_cherubs": {
+    "page": "tag/cherubs.html",
+    "sound": true
+  },
+  "visited_counterquest": {
+    "page": "tag/counterquest.html",
+    "sound": true
+  },
+  "visited_beyond_canon": {
+    "page": "tag/beyond-canon.html"
+  },
+  "visited_predictions": {
+    "page": "tag/predictions.html"
+  }
+}

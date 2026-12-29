@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Tag Page Designer - The Classpect Connector</title>
+  <link rel="icon" type="image/png" href="../images/logos/connector/regular.png" />
+
+  <!-- React 18 -->
+  <script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+
+  <!-- Babel -->
+  <script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+
+  <!-- Shared pieces: constants (class/aspect names), the designer's logic, and the real tag template -->
+  <script type="text/babel" src="../components/constants.js"></script>
+  <script type="text/babel" src="../components/tag-designer-logic.js"></script>
+  <script type="text/babel" src="../components/tag-page.js"></script>
+
+  <style>
+    @font-face { font-family: 'Typostuck'; src: url('../fonts/TYPOSTUCK.ttf') format('truetype'); }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body, html { width: 100%; min-height: 100vh; font-family: 'Courier New', monospace; background: #e5e7eb; color: #111827; }
+    .font-typostuck-title { font-family: 'Typostuck', 'Courier New', monospace; font-size: 2.5rem; font-weight: normal; }
+    .font-courier { font-family: 'Courier New', monospace; }
+    .font-courier-bold { font-family: 'Courier New', monospace; font-weight: bold; }
+    .td-layout { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .td-preview { position: sticky; top: 12px; }
+    @media (max-width: 1000px) {
+      .td-layout { grid-template-columns: minmax(0, 1fr); }
+      .td-preview { position: static; }
+    }
+  </style>
+</head>
+
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const h = React.createElement;
+const TD = TagDesignerLogic;
+const { useState } = React;
+
+/* ── tiny style kit ─────────────────────────────────────────────── */
+const css = {
+  page:   { maxWidth: '1400px', margin: '0 auto', padding: '16px' },
+  card:   { background: '#ffffff', border: '2px solid #9ca3af', borderRadius: '8px', padding: '14px', marginBottom: '14px' },
+  h2:     { fontSize: '1.05rem', fontWeight: 'bold', marginBottom: '10px' },
+  field:  { display: 'block', marginBottom: '10px' },
+  label:  { display: 'block', fontWeight: 'bold', fontSize: '0.8rem', marginBottom: '2px' },
+  hint:   { display: 'block', fontSize: '0.7rem', color: '#6b7280', marginTop: '2px' },
+  input:  { width: '100%', padding: '5px 7px', border: '1px solid #9ca3af', borderRadius: '4px', fontFamily: 'inherit', fontSize: '0.85rem', background: '#fff' },
+  picker: { width: '38px', height: '30px', padding: 0, border: '1px solid #9ca3af', borderRadius: '4px', flex: '0 0 auto' },
+  small:  { padding: '3px 9px', border: '1px solid #6b7280', borderRadius: '4px', background: '#f3f4f6', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.75rem' },
+  big:    { padding: '8px 16px', border: '2px solid #111827', borderRadius: '6px', background: '#fde047', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 'bold', fontSize: '0.9rem' },
+  row:    { display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'flex-end' },
+  listRow:{ display: 'flex', gap: '6px', alignItems: 'flex-end', padding: '6px', marginBottom: '6px', background: '#f9fafb', border: '1px dashed #d1d5db', borderRadius: '4px', flexWrap: 'wrap' },
+  err:    { color: '#b91c1c', fontSize: '0.8rem', marginBottom: '3px' },
+  ok:     { color: '#15803d', fontSize: '0.85rem', fontWeight: 'bold' },
+};
+
+/* ── form controls ──────────────────────────────────────────────── */
+const Field = ({ label, hint, grow, children }) =>
+  h('label', { style: { ...css.field, ...(grow ? { flex: grow } : {}) } },
+    h('span', { style: css.label }, label), children,
+    hint ? h('span', { style: css.hint }, hint) : null);
+
+const TextInput = ({ value, onChange, placeholder }) =>
+  h('input', { type: 'text', value, placeholder, style: css.input, onChange: (e) => onChange(e.target.value) });
+
+const TextArea = ({ value, onChange, placeholder, rows }) =>
+  h('textarea', { value, placeholder, rows: rows || 3, style: css.input, onChange: (e) => onChange(e.target.value) });
+
+const HEXRE = /^#[0-9a-fA-F]{6}$/;
+const ColorInput = ({ value, onChange }) =>
+  h('span', { style: { display: 'flex', gap: '6px' } },
+    h('input', { type: 'color', value: HEXRE.test(value) ? value : '#000000', style: css.picker, onChange: (e) => onChange(e.target.value) }),
+    h('input', { type: 'text', value, style: css.input, onChange: (e) => onChange(e.target.value) }));
+
+const Check = ({ label, checked, onChange }) =>
+  h('label', { style: { display: 'inline-flex', gap: '5px', alignItems: 'center', fontSize: '0.82rem', marginRight: '12px' } },
+    h('input', { type: 'checkbox', checked: !!checked, onChange: (e) => onChange(e.target.checked) }), label);
+
+const Select = ({ value, onChange, options }) =>
+  h('select', { value, style: css.input, onChange: (e) => onChange(e.target.value) },
+    options.map((o) => h('option', { key: o, value: o }, o)));
+
+/* A list of editable rows with add / remove. */
+const ListEditor = ({ items, onChange, newItem, addLabel, renderItem }) =>
+  h('div', null,
+    items.map((it, i) =>
+      h('div', { key: i, style: css.listRow },
+        renderItem(it, (patch) => onChange(items.map((x, j) => (j === i ? { ...x, ...patch } : x)))),
+        h('button', { type: 'button', style: css.small, onClick: () => onChange(items.filter((_, j) => j !== i)) }, 'remove'))),
+    h('button', { type: 'button', style: css.small, onClick: () => onChange([...items, newItem()]) }, addLabel));
+
+/* ── image paths: type a path, and/or pick the file to see it in the preview ── */
+const ImageCtx = React.createContext({ images: {}, add: () => {}, tagKey: '' });
+const ImagePath = ({ value, onChange }) => {
+  const ctx = React.useContext(ImageCtx);
+  const has = value && ctx.images[value];
+  const pick = (file) => {
+    if (!file) return;
+    const path = value || `../images/${ctx.tagKey || 'my-tag'}/${file.name}`;
+    ctx.add(path, URL.createObjectURL(file));
+    if (!value) onChange(path);
+  };
+  return h('span', { style: { display: 'flex', gap: '6px', alignItems: 'center' } },
+    h('input', { type: 'text', value, style: css.input, onChange: (e) => onChange(e.target.value) }),
+    h('label', { style: { ...css.small, whiteSpace: 'nowrap' }, title: 'Preview a local file (the path is what gets submitted)' },
+      has ? 'change file' : 'preview file',
+      h('input', { type: 'file', accept: 'image/*', style: { display: 'none' }, onChange: (e) => { pick(e.target.files[0]); e.target.value = ''; } })),
+    has ? h('img', { src: has, alt: '', style: { height: '28px', width: 'auto', maxWidth: '60px', objectFit: 'contain', border: '1px solid #d1d5db', background: '#9ca3af' } }) : null);
+};
+
+/* ── one section's editor ───────────────────────────────────────── */
+const SectionEditor = ({ s, i, onChange, onRemove, canRemove, roster, form }) => {
+  const set = (patch) => onChange({ ...s, ...patch });
+  return h(Sub, { title: `Section ${i + 1}${s.title ? ': ' + s.title : ''}`, defaultOpen: i === 0,
+      summary: (s.picks || []).length ? `${s.picks.length} picked` : 'whole roster', onRemove: canRemove ? onRemove : null },
+
+    h(Field, { label: 'Title' }, h(TextInput, { value: s.title, onChange: (v) => set({ title: v }) })),
+    h(Field, { label: 'Subtitle (italic line under the title)' }, h(TextInput, { value: s.subtitle, onChange: (v) => set({ subtitle: v }) })),
+
+    h('div', { style: css.row },
+      h(Field, { label: 'Logo image path (optional)', grow: 3, hint: 'Replaces the title text. e.g. ../images/yourtag/logo.png' },
+        h(ImagePath, { value: s.logoSrc, onChange: (v) => set({ logoSrc: v }) })),
+      h(Field, { label: 'Logo blend', grow: 1, hint: '"screen" hides a black logo background on dark pages' },
+        h(Select, { value: s.logoBlend, options: TD.BLENDS, onChange: (v) => set({ logoBlend: v }) })),
+      h(Field, { label: 'Logo max width (px)', grow: 1 },
+        h(TextInput, { value: s.logoMaxWidth, onChange: (v) => set({ logoMaxWidth: v }) }))),
+    s.logoSrc ? h(Field, { label: 'Logo description (alt text)' }, h(TextInput, { value: s.logoAlt, onChange: (v) => set({ logoAlt: v }) })) : null,
+
+    h(Field, { label: '"Also:" links under the subtitle' },
+      h(ListEditor, {
+        items: s.links, onChange: (links) => set({ links }), newItem: () => ({ label: '', href: '' }), addLabel: '+ add link',
+        renderItem: (it, up) => h(React.Fragment, null,
+          h(Field, { label: 'Label', grow: 1 }, h(TextInput, { value: it.label, onChange: (v) => up({ label: v }) })),
+          h(Field, { label: 'Link (https://...)', grow: 2 }, h(TextInput, { value: it.href, onChange: (v) => up({ href: v }) }))),
+      })),
+
+    h('div', { style: { margin: '10px 0 6px', fontWeight: 'bold', fontSize: '0.85rem' } }, 'Who is listed here?'),
+    !roster.length
+      ? h('p', { style: css.hint }, 'The roster is empty - add characters in the Characters section first.')
+      : h('div', { style: { marginBottom: '8px' } },
+          h(Check, { label: 'everyone in the roster', checked: !(s.picks || []).length, onChange: (v) => set({ picks: v ? [] : roster.map((r) => r.name) }) }),
+          [['canon', 'Canon'], ['nonCanon', 'Non-canon'], ['hand', 'Display-only']].map(([g, label]) => {
+            const rows = roster.filter((r) => r.group === g);
+            if (!rows.length) return null;
+            const all = !(s.picks || []).length;
+            return h('div', { key: g, style: { margin: '6px 0 0 4px' } },
+              h('div', { style: { fontSize: '0.72rem', fontWeight: 'bold', color: '#6b7280' } }, label),
+              rows.map((r) => h('label', { key: r.name, style: { display: 'inline-flex', gap: '4px', alignItems: 'center', fontSize: '0.8rem', marginRight: '12px', opacity: all ? 0.55 : 1 } },
+                h('input', { type: 'checkbox', checked: all || s.picks.includes(r.name), onChange: (e) => {
+                  const cur = all ? roster.map((x) => x.name) : s.picks;
+                  const next = e.target.checked ? [...cur, r.name] : cur.filter((n) => n !== r.name);
+                  set({ picks: next.length === roster.length ? [] : next });
+                } }),
+                h('span', { style: { display: 'inline-block', width: '9px', height: '9px', background: r.color, border: '1px solid #6b7280' } }), r.name)));
+          })),
+    h(Field, { label: 'Text if nobody is listed (optional)' }, h(TextInput, { value: s.emptyText, onChange: (v) => set({ emptyText: v }) })),
+
+    h(Field, { label: 'Color swaps (display only)', hint: 'e.g. show a black-text character in white on a dark page' },
+      h(ListEditor, {
+        items: s.colorOverrides, onChange: (colorOverrides) => set({ colorOverrides }), newItem: () => ({ name: '', color: '#ffffff' }), addLabel: '+ add color swap',
+        renderItem: (it, up) => h(React.Fragment, null,
+          h(Field, { label: 'Character name', grow: 2 }, h(TextInput, { value: it.name, onChange: (v) => up({ name: v }) })),
+          h(Field, { label: 'Show as', grow: 2 }, h(ColorInput, { value: it.color, onChange: (v) => up({ color: v }) }))),
+      })),
+
+    h(Field, { label: 'Custom link text (instead of "Class of Aspect")' },
+      h(ListEditor, {
+        items: s.linkLabels, onChange: (linkLabels) => set({ linkLabels }), newItem: () => ({ name: '', text: '' }), addLabel: '+ add custom link text',
+        renderItem: (it, up) => h(React.Fragment, null,
+          h(Field, { label: 'Character name', grow: 1 }, h(TextInput, { value: it.name, onChange: (v) => up({ name: v }) })),
+          h(Field, { label: 'Link text', grow: 2 }, h(TextInput, { value: it.text, onChange: (v) => up({ text: v }) }))),
+      })));
+};
+
+class PreviewBoundary extends React.Component {
+  constructor(props) { super(props); this.state = { err: null, key: props.cfgKey }; }
+  static getDerivedStateFromError(err) { return { err }; }
+  static getDerivedStateFromProps(props, state) {
+    return props.cfgKey !== state.key ? { err: null, key: props.cfgKey } : null;
+  }
+  render() {
+    return this.state.err
+      ? h('p', { style: css.err }, 'The preview could not draw this yet - keep filling in the form.')
+      : this.props.children;
+  }
+}
+
+/* ── collapsible form section ───────────────────────────────────── */
+const Sec = ({ id, title, summary, open, onToggle, children }) =>
+  h('div', { id: 'sec-' + id, style: { ...css.card, padding: 0, scrollMarginTop: '70px' } },
+    h('button', {
+      type: 'button', onClick: () => onToggle(id),
+      style: { width: '100%', display: 'flex', justifyContent: 'space-between', gap: '10px', alignItems: 'baseline', padding: '10px 14px', background: 'transparent', border: 0, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' },
+    },
+      h('span', { style: { fontWeight: 'bold', fontSize: '1.0rem' } }, (open ? '\u25BE ' : '\u25B8 ') + title),
+      !open && summary ? h('span', { style: { fontSize: '0.72rem', color: '#6b7280', textAlign: 'right' } }, summary) : null),
+    open ? h('div', { style: { padding: '0 14px 12px' } }, children) : null);
+
+/* A collapsible sub-card (one character, one page section...). */
+const Sub = ({ title, summary, defaultOpen, onRemove, children }) => {
+  const [open, setOpen] = useState(!!defaultOpen);
+  return h('div', { style: { border: '1px solid #d1d5db', borderRadius: '6px', background: '#f8fafc', marginBottom: '8px' } },
+    h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', padding: '6px 10px' } },
+      h('button', { type: 'button', onClick: () => setOpen(!open), style: { flex: 1, textAlign: 'left', background: 'transparent', border: 0, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 'bold', fontSize: '0.85rem' } },
+        (open ? '\u25BE ' : '\u25B8 ') + title,
+        !open && summary ? h('span', { style: { fontWeight: 'normal', color: '#6b7280', marginLeft: '8px', fontSize: '0.72rem' } }, summary) : null),
+      onRemove ? h('button', { type: 'button', style: css.small, onClick: onRemove }, 'remove') : null),
+    open ? h('div', { style: { padding: '2px 10px 8px' } }, children) : null);
+};
+
+const CopyBlock = ({ name, text, onCopied }) =>
+  h('div', { style: { marginBottom: '10px' } },
+    h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3px' } },
+      h('b', { style: { fontSize: '0.8rem' } }, name),
+      h('button', { type: 'button', style: css.small, onClick: async () => {
+        try { await navigator.clipboard.writeText(text); onCopied('Copied the ' + name + ' text.'); } catch { onCopied('Copy failed - select the text by hand.'); }
+      } }, 'copy')),
+    h('pre', { style: { background: '#111827', color: '#e5e7eb', padding: '8px', borderRadius: '4px', fontSize: '0.7rem', overflow: 'auto', maxHeight: '220px', whiteSpace: 'pre' } }, text));
+
+/* ── preview of the characters.json edits, as a diff ─────────────── */
+const CharPreview = ({ sub, charData, text, onCopied }) => {
+  const ch = sub.characters;
+  if (!charData) return null;
+  const SEC = ['canon', 'nonCanon'];
+  const line = (kind, txt, key) => h('div', { key, style: { whiteSpace: 'pre', background: kind === '+' ? '#052e16' : kind === '-' ? '#450a0a' : 'transparent', color: kind === '+' ? '#bbf7d0' : kind === '-' ? '#fecaca' : '#9ca3af' } }, (kind === ' ' ? '  ' : kind + ' ') + txt);
+  const blocks = [];
+  ((ch && ch.addTags) || []).forEach(({ name, tag }, i) => {
+    const sec = SEC.find((k) => (charData[k] || {})[name]);
+    if (!sec) return;
+    const before = charData[sec][name].tags || [];
+    if (before.includes(tag)) return;
+    blocks.push(h('div', { key: 'a' + i, style: { marginBottom: '8px' } },
+      line(' ', `${sec} > "${name}"`, 'h'),
+      line('-', `"tags": ${JSON.stringify(before)}`, 'b'),
+      line('+', `"tags": ${JSON.stringify([...before, tag])}`, 'c')));
+  });
+  ((ch && ch.new) || []).forEach((n, i) => {
+    const body = JSON.stringify({ [n.name]: n.entry }, null, 2).split('\n').slice(1, -1).map((l) => l.slice(2));
+    blocks.push(h('div', { key: 'n' + i, style: { marginBottom: '8px' } },
+      line(' ', `${n.section} > new entry`, 'h'),
+      body.map((l, j) => line('+', l, j))));
+  });
+  return h('div', { style: { marginTop: '16px', borderTop: '1px dashed #9ca3af', paddingTop: '10px' } },
+    h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' } },
+      h('b', { style: { fontSize: '0.85rem' } }, `characters.json changes (${blocks.length})`),
+      text ? h('button', { type: 'button', style: css.small, onClick: async () => { try { await navigator.clipboard.writeText(text); onCopied('Copied the characters.json changes.'); } catch { onCopied('Copy failed - select the text by hand.'); } } }, 'copy paste-ready text') : null),
+    blocks.length
+      ? h('div', { style: { background: '#111827', padding: '8px', borderRadius: '4px', fontSize: '0.7rem', overflow: 'auto', maxHeight: '320px' } }, blocks)
+      : h('p', { style: css.hint }, 'Nothing to change yet. Existing characters add a tag line; new characters add a whole entry.'));
+};
+
+/* ── the characters section ─────────────────────────────────────── */
+const CharactersEditor = ({ form, set, charData, roster, tagKeys }) => {
+  const [pending, setPending] = useState('');
+  const [tagPending, setTagPending] = useState('');
+  const addByTag = () => {
+    const tg = tagPending.trim();
+    if (!tg || !charData) return;
+    const found = ['canon', 'nonCanon'].flatMap((k) => Object.entries(charData[k] || {}).filter(([, c]) => (c.tags || []).includes(tg)).map(([n]) => n));
+    const fresh = found.filter((n) => !roster.some((r) => r.name === n));
+    if (!found.length) { setAddMsg(`No characters carry the tag "${tg}".`); return; }
+    setAddMsg(fresh.length ? '' : 'They are all on the roster already.');
+    setTagPending('');
+    if (fresh.length) set({ charTags: [...form.charTags, ...fresh.map((n) => ({ name: n, tag: '' }))] });
+  };
+  const [addMsg, setAddMsg] = useState('');
+  const addExisting = () => {
+    const n = pending.trim();
+    if (!n) return;
+    if (!names.includes(n)) { setAddMsg(`"${n}" isn't in characters.json. Add as a new character instead.`); return; }
+    if (roster.some((r) => r.name === n)) { setAddMsg(`${n} is already on the roster.`); return; }
+    setAddMsg(''); setPending('');
+    set({ charTags: [...form.charTags, { name: n, tag: '' }] });
+  };
+  const names = charData ? [...Object.keys(charData.canon || {}), ...Object.keys(charData.nonCanon || {})] : [];
+  const lunarLabel = (v) => v || '(none)';
+  const pageTag = (form.tagKey || '').trim();
+  return h('div', null,
+    h('p', { style: { fontSize: '0.78rem', color: '#4b5563', marginBottom: '8px' } },
+      'Everyone this page is about. Existing and new characters get this page\'s tag; display-only entries are shown on the page only. Sections below choose who appears where.'),
+    h('datalist', { id: 'td-names' }, names.map((n) => h('option', { key: n, value: n }))),
+
+    h('div', { style: { margin: '10px 0 4px', fontWeight: 'bold', fontSize: '0.85rem' } }, 'Existing characters (from characters.json)'),
+    h('div', { style: css.row },
+      h('label', { style: { ...css.field, flex: 1, marginBottom: 0 } },
+        h('input', { type: 'text', list: 'td-names', value: pending, placeholder: 'start typing a name...', style: css.input,
+          onChange: (e) => setPending(e.target.value), onKeyDown: (e) => { if (e.key === 'Enter') { e.preventDefault(); addExisting(); } } })),
+      h('button', { type: 'button', style: css.small, onClick: addExisting }, '+ add')),
+    addMsg ? h('p', { style: { ...css.err, marginTop: '3px' } }, addMsg) : null,
+    ['canon', 'nonCanon'].map((g) => {
+      const rows = roster.filter((r) => r.group === g && r.origin !== 'new');
+      if (!rows.length) return null;
+      return h('div', { key: g, style: { margin: '8px 0 2px' } },
+        h('div', { style: { fontSize: '0.72rem', fontWeight: 'bold', color: '#6b7280', marginBottom: '3px' } }, g === 'canon' ? 'Canon' : 'Non-canon'),
+        rows.map((r) => h('span', { key: r.name, style: { display: 'inline-flex', gap: '5px', alignItems: 'center', background: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: '12px', padding: '1px 4px 1px 8px', margin: '0 6px 4px 0', fontSize: '0.78rem' } },
+          h('span', { style: { display: 'inline-block', width: '9px', height: '9px', background: r.color, border: '1px solid #6b7280' } }),
+          r.name,
+          r.origin === 'tagged'
+            ? h('span', { style: { color: '#6b7280', fontSize: '0.68rem', padding: '0 4px' }, title: 'Already carries this tag in characters.json' }, 'has tag')
+            : h('button', { type: 'button', title: 'remove', style: { border: 0, background: 'transparent', cursor: 'pointer', fontFamily: 'inherit' }, onClick: () => set({ charTags: form.charTags.filter((x) => x.name.trim() !== r.name) }) }, '\u00d7'))));
+    }),
+    h('div', { style: { ...css.row, marginTop: '8px', alignItems: 'center' } },
+      h('span', { style: { fontSize: '0.78rem' } }, 'or add everyone with the tag'),
+      h('input', { type: 'text', list: 'td-tags', value: tagPending, placeholder: 'e.g. sburb-beta', style: { ...css.input, width: '170px' }, onChange: (e) => { setTagPending(e.target.value); setAddMsg(''); } }),
+      h('button', { type: 'button', style: css.small, onClick: addByTag }, '+ add them')),
+    h('datalist', { id: 'td-tags' }, tagKeys.map((k) => h('option', { key: k, value: k }))),
+
+    h('div', { style: { margin: '14px 0 4px', fontWeight: 'bold', fontSize: '0.85rem' } }, 'Brand-new characters (added to characters.json)'),
+    form.newChars.map((c, i) => {
+      const up = (patch) => set({ newChars: form.newChars.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+      return h(Sub, { key: i, defaultOpen: !c.name, title: c.name || 'New character', summary: `${c.cls} of ${c.asp} - ${c.section}`,
+        onRemove: () => set({ newChars: form.newChars.filter((_, j) => j !== i) }) },
+        h('div', { style: css.row },
+          h(Field, { label: 'Name', grow: 2 }, h(TextInput, { value: c.name, onChange: (v) => up({ name: v }) })),
+          h(Field, { label: 'Color', grow: 2 }, h(ColorInput, { value: c.color, onChange: (v) => up({ color: v }) }))),
+        h('div', { style: css.row },
+          h(Field, { label: 'Class', grow: 1 }, h(Select, { value: c.cls, options: TD.classNames(), onChange: (v) => up({ cls: v }) })),
+          h(Field, { label: 'Aspect', grow: 1 }, h(Select, { value: c.asp, options: TD.aspectNames(), onChange: (v) => up({ asp: v }) })),
+          h(Field, { label: "Lunar sway", grow: 1 },
+            h('select', { value: c.lunar, style: css.input, onChange: (e) => up({ lunar: e.target.value }) },
+              TD.LUNAR.map((o) => h('option', { key: o, value: o }, lunarLabel(o))))),
+          h(Field, { label: 'List under', grow: 1 }, h(Select, { value: c.section, options: TD.CHAR_SECTIONS, onChange: (v) => up({ section: v }) }))),
+        h(Field, { label: 'Other tags (comma separated, optional)', hint: 'Must already exist, e.g. homestuck, beyond-canon' },
+          h(TextInput, { value: c.extraTags, onChange: (v) => up({ extraTags: v }) })),
+        h(Field, { label: 'Reactions (what they say on their page)' },
+          h(ListEditor, {
+            items: c.reactions, onChange: (reactions) => up({ reactions }), newItem: () => ({ text: '', color: '' }), addLabel: '+ add reaction',
+            renderItem: (r, upr) => h(React.Fragment, null,
+              h(Field, { label: 'Text', grow: 3 }, h(TextInput, { value: r.text, onChange: (v) => upr({ text: v }) })),
+              h(Field, { label: 'Color (blank = theirs)', grow: 1 }, h(TextInput, { value: r.color, placeholder: c.color, onChange: (v) => upr({ color: v }) }))),
+          })));
+    }),
+    h('button', { type: 'button', style: css.small, onClick: () => set({ newChars: [...form.newChars, TD.newChar()] }) }, '+ add a new character'),
+
+    h('div', { style: { margin: '18px 0 4px', fontWeight: 'bold', fontSize: '0.85rem' } }, 'Display-only characters (listed on the page, not added to characters.json)'),
+    form.handChars.map((m, i) => {
+      const up = (patch) => set({ handChars: form.handChars.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+      return h(Sub, { key: i, defaultOpen: !m.name, title: m.name || 'New entry', summary: `${m.cls} of ${m.asp}`,
+        onRemove: () => set({ handChars: form.handChars.filter((_, j) => j !== i) }) },
+        h('div', { style: css.row },
+          h(Field, { label: 'Name', grow: 2 }, h(TextInput, { value: m.name, onChange: (v) => up({ name: v }) })),
+          h(Field, { label: 'Color', grow: 2 }, h(ColorInput, { value: m.color, onChange: (v) => up({ color: v }) })),
+          h(Field, { label: 'Class', grow: 1 }, h(Select, { value: m.cls, options: TD.classNames(), onChange: (v) => up({ cls: v }) })),
+          h(Field, { label: 'Aspect', grow: 1 }, h(Select, { value: m.asp, options: TD.aspectNames(), onChange: (v) => up({ asp: v }) }))),
+        h('div', { style: css.row },
+          h(Field, { label: 'Small logo path (optional)', grow: 2 }, h(ImagePath, { value: m.logo, onChange: (v) => up({ logo: v }) })),
+          h(Field, { label: 'Link text instead of "Class of Aspect" (optional)', grow: 2 }, h(TextInput, { value: m.label, onChange: (v) => up({ label: v }) }))),
+        h(Field, { label: 'Note under their name (optional)' }, h(TextInput, { value: m.note, onChange: (v) => up({ note: v }) })));
+    }),
+    h('button', { type: 'button', style: css.small, onClick: () => set({ handChars: [...form.handChars, TD.newMember()] }) }, '+ add a display-only character'));
+};
+
+/* ── the page ───────────────────────────────────────────────────── */
+const SECTION_IDS = ['about', 'look', 'characters', 'sections', 'notes'];
+const UI_KEY = 'td.ui';
+const loadUi = () => { try { return JSON.parse(localStorage.getItem(UI_KEY)) || {}; } catch { return {}; } };
+
+const Designer = () => {
+  const [form, setForm] = useState(TD.initialForm());
+  const [note, setNote] = useState('');
+  const [data, setData] = useState({ charData: null, tagsInfo: null, err: '' });
+  const [ui, setUi] = useState(() => ({ open: { about: true, look: false, sections: true, characters: false, notes: false }, showPreview: true, width: 560, ...loadUi() }));
+  const [saved, setSaved] = useState(JSON.stringify(TD.initialForm()));
+  const [images, setImages] = useState({});
+  const imgCtx = React.useMemo(() => ({ images, add: (path, url) => setImages((m) => ({ ...m, [path]: url })), tagKey: (form.tagKey || '').trim() }), [images, form.tagKey]);
+  const resolveImage = React.useCallback((p) => images[p] || p, [images]);
+  const set = (patch) => setForm({ ...form, ...patch });
+  const setTheme = (patch) => setForm({ ...form, theme: { ...form.theme, ...patch } });
+  const setBadge = (patch) => setForm({ ...form, badge: { ...form.badge, ...patch } });
+
+  React.useEffect(() => { try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch {} }, [ui]);
+  React.useEffect(() => {
+    Promise.all([
+      fetch('../data/characters.json').then((r) => r.json()),
+      fetch('../components/tags.js').then((r) => r.text()),
+    ]).then(([charData, src]) => setData({ charData, tagsInfo: TD.parseTagsSource(src), err: '' }))
+      .catch(() => setData({ charData: null, tagsInfo: null, err: 'Could not read characters.json / tags.js (open this page from the site, not a file).' }));
+  }, []);
+
+  const toggle = (id) => setUi({ ...ui, open: { ...ui.open, [id]: !ui.open[id] } });
+  const setAll = (v) => setUi({ ...ui, open: Object.fromEntries(SECTION_IDS.map((k) => [k, v])) });
+
+  const ctx = data.charData && data.tagsInfo ? { charData: data.charData, existingTags: data.tagsInfo.keys } : undefined;
+  const problems = TD.problems(form, ctx);
+  const submission = TD.buildSubmission(form, data.charData);
+  const config = submission.config;
+  const assets = submission.assets || [];
+  const json = JSON.stringify(submission, null, 2);
+  const snips = ctx ? TD.snippets(submission, { charData: data.charData, tagsInfo: data.tagsInfo }) : null;
+  const dirty = JSON.stringify(form) !== saved;
+  const tagKeyNew = !!ctx && /^[a-z0-9]+(-[a-z0-9]+)*$/.test((form.tagKey || '').trim()) && !data.tagsInfo.keys.has(form.tagKey.trim());
+
+  const download = () => {
+    if (problems.length) { setNote('Fix the listed problems first.'); return; }
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `${form.tagKey || 'tag'}-submission.json`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    setSaved(JSON.stringify(form));
+    setNote('Downloaded. Send it, and the listed images, to CC.');
+  };
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(json); setNote('Copied the JSON.'); }
+    catch { setNote('Copy failed - use the download button instead.'); }
+  };
+  const load = (file) => {
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try { const f = TD.formFromSubmission(JSON.parse(r.result)); setForm(f); setSaved(JSON.stringify(f)); setNote('Loaded ' + file.name); }
+      catch { setNote('That file is not a valid submission.json.'); }
+    };
+    r.readAsText(file);
+  };
+  const startOver = () => {
+    if (dirty && !window.confirm('Discard the current design?')) return;
+    const f = TD.initialForm(); setForm(f); setSaved(JSON.stringify(f)); setNote('Started over.');
+  };
+
+  const downloadRef = React.useRef(download); downloadRef.current = download;
+  const dirtyRef = React.useRef(dirty); dirtyRef.current = dirty;
+  React.useEffect(() => {
+    const key = (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); downloadRef.current(); } };
+    const leave = (e) => { if (dirtyRef.current) { e.preventDefault(); e.returnValue = ''; } };
+    window.addEventListener('keydown', key); window.addEventListener('beforeunload', leave);
+    return () => { window.removeEventListener('keydown', key); window.removeEventListener('beforeunload', leave); };
+  }, []);
+
+  const roster = TD.rosterOf(form, data.charData);
+
+  const status = problems.length ? `${problems.length} to fix` : (dirty ? 'unsaved' : 'saved');
+  const statusColor = problems.length ? '#b91c1c' : (dirty ? '#b45309' : '#15803d');
+  const jump = (id) => { setUi({ ...ui, open: { ...ui.open, [id]: true } }); setTimeout(() => { const el = document.getElementById('sec-' + id); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 30); };
+  const labels = { about: 'About', look: 'Look', characters: 'Characters', sections: 'Sections' };
+
+  return h(ImageCtx.Provider, { value: imgCtx }, h('div', { style: css.page },
+    h('div', { style: { ...css.card, marginBottom: '8px' } },
+      h('h1', { className: 'font-typostuck-title', style: { marginBottom: '6px' } }, 'Tag Page Designer'),
+      h('p', { style: { fontSize: '0.85rem', lineHeight: 1.5 } },
+        'Design a tag page, then download ', h('b', null, 'submission.json'),
+        ' and send it to CC with any referenced images. Nothing is uploaded from here.'),
+      data.err ? h('p', { style: css.err }, data.err) : null),
+
+    /* sticky toolbar */
+    h('div', { style: { position: 'sticky', top: 0, zIndex: 20, background: '#e5e7eb', padding: '6px 0 8px' } },
+      h('div', { style: { ...css.card, marginBottom: 0, padding: '8px 12px', display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' } },
+        h('button', { type: 'button', style: { ...css.big, padding: '5px 12px', opacity: problems.length ? 0.5 : 1 }, onClick: download }, 'Download'),
+        h('button', { type: 'button', style: css.small, onClick: copy, disabled: problems.length > 0 }, 'copy JSON'),
+        h('label', { style: { ...css.small, display: 'inline-block' } }, 'Load...', h('input', { type: 'file', accept: '.json,application/json', style: { display: 'none' }, onChange: (e) => { load(e.target.files[0]); e.target.value = ''; } })),
+        h('button', { type: 'button', style: css.small, onClick: startOver }, 'New'),
+        h('span', { style: { fontSize: '0.75rem', fontWeight: 'bold', color: statusColor, border: '1px solid ' + statusColor, borderRadius: '10px', padding: '1px 8px' } }, status),
+        h('span', { style: { flex: 1 } }),
+        Object.keys(labels).map((id) => h('button', { key: id, type: 'button', style: css.small, onClick: () => jump(id) }, labels[id])),
+        h('button', { type: 'button', style: css.small, onClick: () => setAll(true) }, 'expand all'),
+        h('button', { type: 'button', style: css.small, onClick: () => setAll(false) }, 'collapse all'),
+        h('button', { type: 'button', style: css.small, onClick: () => setUi({ ...ui, showPreview: !ui.showPreview }) }, ui.showPreview ? 'hide preview' : 'show preview'),
+        ui.showPreview ? h('label', { style: { fontSize: '0.7rem', display: 'flex', gap: '4px', alignItems: 'center' } }, 'form width',
+          h('input', { type: 'range', min: 380, max: 900, value: ui.width, onChange: (e) => setUi({ ...ui, width: +e.target.value }) })) : null),
+      note ? h('p', { style: { fontSize: '0.78rem', marginTop: '4px' } }, note) : null),
+
+    h('div', { className: 'td-layout', style: ui.showPreview ? { gridTemplateColumns: `minmax(0, ${ui.width}px) minmax(0, 1fr)` } : { gridTemplateColumns: 'minmax(0, 1fr)' } },
+      /* ---------- left: the form ---------- */
+      h('div', null,
+        h(Sec, { id: 'about', title: '1. About this page', open: ui.open.about, onToggle: toggle,
+          summary: [form.pageTitle, form.tagKey && `tag/${form.tagKey}`, form.author].filter(Boolean).join(' / ') },
+          h('div', { style: css.row },
+            h(Field, { label: 'Name', grow: 1 }, h(TextInput, { value: form.author, onChange: (v) => set({ author: v }) })),
+            h(Field, { label: 'Contact (optional)', grow: 1 }, h(TextInput, { value: form.contact, onChange: (v) => set({ contact: v }) }))),
+          h(Field, { label: 'Tag key', hint: 'Short lowercase name, used in the page address: tag/<key>.html' },
+            h(TextInput, { value: form.tagKey, placeholder: 'my-tag', onChange: (v) => set({ tagKey: v }) })),
+          h(Field, { label: 'Page title', hint: 'Shown in the browser tab and link previews' },
+            h(TextInput, { value: form.pageTitle, onChange: (v) => set({ pageTitle: v }) })),
+          h(Field, { label: 'Page description', hint: 'One sentence for search results and link previews' },
+            h(TextInput, { value: form.description, onChange: (v) => set({ description: v }) })),
+          tagKeyNew ? h('div', { style: { borderTop: '1px dashed #9ca3af', paddingTop: '8px', marginTop: '4px' } },
+            h('p', { style: { fontSize: '0.78rem', color: '#4b5563', marginBottom: '6px' } }, `New tag: needs a badge (the label on character pages) and search words.`),
+            h('div', { style: css.row },
+              h(Field, { label: 'Badge text', grow: 2 }, h(TextInput, { value: form.badge.label, onChange: (v) => setBadge({ label: v }) })),
+              h(Field, { label: 'Badge color', grow: 1 }, h(ColorInput, { value: form.badge.color, onChange: (v) => setBadge({ color: v }) })),
+              h(Field, { label: 'Badge text color', grow: 1 }, h(ColorInput, { value: form.badge.textColor, onChange: (v) => setBadge({ textColor: v }) }))),
+            h('span', { style: { display: 'inline-block', padding: '2px 10px', borderRadius: '10px', fontSize: '0.8rem', marginBottom: '8px', background: HEXRE.test(form.badge.color) ? form.badge.color : '#666', color: HEXRE.test(form.badge.textColor) ? form.badge.textColor : '#fff' } }, form.badge.label || 'badge preview'),
+            h(Field, { label: 'Search words (comma separated)', hint: 'What someone might type in the site search to find this page' },
+              h(TextInput, { value: form.searchTerms, onChange: (v) => set({ searchTerms: v }) }))) : null),
+
+        h(Sec, { id: 'look', title: '2. Look and feel', open: ui.open.look, onToggle: toggle, summary: `bg ${form.theme.bg}, text ${form.theme.textColor}${form.background ? ', wallpaper' : ''}` },
+          h('div', { style: css.row },
+            h(Field, { label: 'Page background', grow: 1 }, h(ColorInput, { value: form.theme.bg, onChange: (v) => setTheme({ bg: v }) })),
+            h(Field, { label: 'Content box', grow: 1, hint: '#RRGGBB or rgba(r,g,b,a)' }, h(ColorInput, { value: form.theme.contentBg, onChange: (v) => setTheme({ contentBg: v }) }))),
+          h('div', { style: css.row },
+            h(Field, { label: 'Text', grow: 1 }, h(ColorInput, { value: form.theme.textColor, onChange: (v) => setTheme({ textColor: v }) })),
+            h(Field, { label: 'Border / accent', grow: 1 }, h(ColorInput, { value: form.theme.accentBg, onChange: (v) => setTheme({ accentBg: v }) }))),
+          h('div', { style: css.row },
+            h(Field, { label: 'Link color', grow: 1 }, h(ColorInput, { value: form.linkColor, onChange: (v) => set({ linkColor: v }) })),
+            h(Field, { label: 'Subtitle color', grow: 1 }, h(ColorInput, { value: form.mutedColor, onChange: (v) => set({ mutedColor: v }) }))),
+          h(Field, { label: 'Site header color (optional)', hint: 'Leave blank to use the accent color' },
+            h(TextInput, { value: form.theme.headerBg, onChange: (v) => setTheme({ headerBg: v }) })),
+          h('div', { style: { marginBottom: '8px' } },
+            h(Check, { label: 'dark page', checked: form.theme.isDark, onChange: (v) => setTheme({ isDark: v }) }),
+            h(Check, { label: 'crisp pixels for the wallpaper', checked: form.pixelated, onChange: (v) => set({ pixelated: v }) })),
+          h(Field, { label: 'Wallpaper image path (optional)', hint: 'e.g. ../images/yourtag/wallpaper.png - send the image file too' },
+            h(ImagePath, { value: form.background, onChange: (v) => set({ background: v }) })),
+          h(Field, { label: 'Credit line at the bottom (optional)' },
+            h(TextInput, { value: form.credit, onChange: (v) => set({ credit: v }) }))),
+
+        h(Sec, { id: 'characters', title: '3. Characters', open: ui.open.characters, onToggle: toggle,
+          summary: `${roster.length} on the roster (${form.newChars.length} new, ${form.handChars.length} display-only)` },
+          h(CharactersEditor, { form, set, charData: data.charData, roster, tagKeys: data.tagsInfo ? [...data.tagsInfo.keys] : [] }),
+          h(CharPreview, { sub: submission, charData: data.charData, text: snips && snips.characters, onCopied: setNote })),
+
+        h(Sec, { id: 'sections', title: '4. Page sections', open: ui.open.sections, onToggle: toggle, summary: `${form.sections.length} section${form.sections.length === 1 ? '' : 's'}` },
+          form.sections.map((s, i) =>
+            h(SectionEditor, {
+              key: i, s, i, roster, form, canRemove: form.sections.length > 1,
+              onChange: (ns) => set({ sections: form.sections.map((x, j) => (j === i ? ns : x)) }),
+              onRemove: () => set({ sections: form.sections.filter((_, j) => j !== i) }),
+            })),
+          form.sections.length < 6
+            ? h('button', { type: 'button', style: css.small, onClick: () => set({ sections: [...form.sections, TD.newSection()] }) }, '+ add another section')
+            : null),
+
+        h(Sec, { id: 'notes', title: '5. Anything else?', open: ui.open.notes, onToggle: toggle, summary: form.notes ? 'has notes' : '' },
+          h(Field, { label: 'Notes for CC (optional)', hint: 'Anything this form cannot do' },
+            h(TextArea, { value: form.notes, onChange: (v) => set({ notes: v }) })))),
+
+      /* ---------- right: export + preview ---------- */
+      ui.showPreview ? h('div', { className: 'td-preview', style: { top: '70px' } },
+        h('div', { style: css.card },
+          h('div', { style: css.h2 }, 'Check'),
+          problems.length === 0
+            ? h('p', { style: css.ok }, 'Looks good - ready to download.')
+            : h('div', null,
+                h('p', { style: { ...css.err, fontWeight: 'bold' } }, `${problems.length} thing${problems.length === 1 ? '' : 's'} to fix:`),
+                problems.map((p, i) => h('p', { key: i, style: css.err }, '- ' + p))),
+          assets.length
+            ? h('div', { style: { marginTop: '10px', fontSize: '0.8rem' } },
+                h('b', null, 'Send these image files too:'),
+                assets.map((a) => h('div', { key: a }, a.replace('../', ''))))
+            : null),
+
+        h('div', { style: css.card },
+          h('div', { style: css.h2 }, 'Live preview'),
+          h('p', { style: { fontSize: '0.72rem', color: '#6b7280', marginBottom: '8px' } },
+            'Header, search bar and footer are added on the real page. Images show if already in the site, or via "preview file" next to a path.'),
+          h('div', { style: { border: '1px solid #9ca3af', maxHeight: '55vh', overflow: 'auto' } },
+            h(PreviewBoundary, { cfgKey: json },
+              h(TagListPage, { config: { ...config, preview: true, resolveImage } })))),
+
+        snips && (snips.tagMetadata || snips.searchbar || snips.sitemap)
+          ? h('div', { style: css.card },
+              h('div', { style: css.h2 }, 'Changes to paste (for CC)'),
+              h('p', { style: { fontSize: '0.72rem', color: '#6b7280', marginBottom: '8px' } }, 'Generated from the form. CC can also produce these from submission.json.'),
+              [['tags.js', snips.tagMetadata], ['searchbar.js', snips.searchbar], ['sitemap.xml', snips.sitemap]]
+                .filter(([, t]) => t).map(([n, t]) => h(CopyBlock, { key: n, name: n, text: t, onCopied: setNote })))
+          : null) : null)));
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(h(Designer));
+</script>
+</body>
+</html>

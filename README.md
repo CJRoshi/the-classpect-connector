@@ -8,6 +8,16 @@ Inspired by *Homestuck* by Andrew Hussie.
 
 ## Most Recent Updates
 
+Icy Idea8ion Upd8 (12/28/2026):
+
+- **Classpect of the Day** is on the homepage, changing at midnight EST -- and you can guess tomorrow's for a score out of 10!
+- New **wordmarks** for the homepages and the Resources page
+- Glowing aspect symbols, unlocked through secrets
+- Psycholonials and SBaHJ tag pages
+- Fixed the Influencers hover boxes
+- Fixed glyph sizing in Zen/Firefox
+- Made Kankri Buggier
+
 Fresh Blood (10/13/2026), Hotfix 1 (10/30/2026), Hotfix 2 (11/1/2026):
 
 - **Glyph Designer Playground** (`playground.html`)
@@ -84,10 +94,11 @@ You can also browse:
 ├── resources.html              # Downloadable asset library
 ├── playground.html             # Glyph Designer Playground (unlocked at 50% secrets)
 ├── hints.html                  # Terezi's help desk — hints for un-found secrets
+├── robots.txt, sitemap.xml     # Search engine files
 │
 ├── components/                 # Shared React components
 │
-├── data/                       # JSON data files (aspects, classes, moons, characters, predictions)
+├── data/                       # JSON data files (aspects, classes, moons, characters, predictions, unlocks)
 │
 ├── fonts/                      # Bundled display font (Typostuck)
 │
@@ -95,13 +106,17 @@ You can also browse:
 │   ├── aspects/                # Aspect icons (no-bg + with-bg)
 │   ├── classes/                # Class emblems (bg / no-bg / outline / rings)
 │   ├── figures/                # Theory-page figures
-│   ├── playericons-deco/       # Crowns, chevrons, player pawns
-│   ├── special/                # Logos, OG-image, misc marks
+│   ├── logos/                  # Connector + Scryer logos and wordmarks
+│   ├── moons/                  # Prospit / Derse / Dual assets
+│   ├── psycholonials/          # Psycholonials page art
+│   ├── special/                # Symbols, tag-page art, one-off assets
 │   └── tags/                   # Per-tag banner art
 │
 ├── snd/                        # UI chimes (item-get, pester notif)
 │
-└── tag/                        # Standalone tag pages (Homestuck, Sburb A/B, Sgrub A/B,
-                                #   Cherubs, Beyond Canon, Predictions, Influencers,
-                                #   Hiveswap, OC Session)
+├── tag/                        # Standalone tag pages (Homestuck, Sburb A/B, Sgrub A/B,
+│                               #   Cherubs, Beyond Canon, Predictions, Influencers,
+│                               #   Hiveswap, Psycholonials, SBaHJ, OC Session)
+│
+└── tools/                      # Dev scripts (data validation)
 ```

@@ -289,12 +289,15 @@ const FIGURE_FILES = [
 ];
 
 const CONNECTOR_LOGOS = [
+  { file: 'wordmark.png', label: 'Wordmark', full: 'ClasspectConnector_LOGOBIG.png' },
   { file: 'regular.png',   label: 'Regular' },
   { file: 'dark.png',      label: 'Dark theme' },
   { file: 'light.png',     label: 'Light theme' },
   { file: 'epilogues.png', label: 'Epilogues' },
 ];
 const SCRYER_LOGOS = [
+  { file: 'wordmark.png', label: 'Wordmark', full: 'SessionScryer_LOGOBIG.png' },
+  { file: 'wordmark-dark.png', label: 'Wordmark (dark pages)' },
   { file: 'regular.png', label: 'Regular' },
   { file: 'bright.png',  label: 'Bright theme' },
   { file: 'dark.png',    label: 'Dark theme' },
@@ -555,7 +558,7 @@ const LogosSection = () => (
             <AssetTile key={l.file}
               thumbUrl={src}
               label={l.label}
-              downloads={[{ ext: 'png', src, filename: `connector-${l.file}` }]}
+              downloads={[{ ext: 'png', src: l.full ? `${SITE_ROOT}images/logos/connector/${l.full}` : src, filename: l.full ? `connector-${l.full}` : `connector-${l.file}` }]}
             />
           );
         })}
@@ -570,7 +573,7 @@ const LogosSection = () => (
             <AssetTile key={l.file}
               thumbUrl={src}
               label={l.label}
-              downloads={[{ ext: 'png', src, filename: `scryer-${l.file}` }]}
+              downloads={[{ ext: 'png', src: l.full ? `${SITE_ROOT}images/logos/scryer/${l.full}` : src, filename: l.full ? `scryer-${l.full}` : `scryer-${l.file}` }]}
             />
           );
         })}

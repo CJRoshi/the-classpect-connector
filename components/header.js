@@ -81,16 +81,20 @@ const CC_SECRET_KEY_GROUPS = [
   ['sr_dave_of_guy'],
   ['sr_chump_of_shoosh'],
   ['sr_son_of_god'],
-  ['sr_myocdonotsteal', 'visited_oc_session'],
+  ['sr_counterquest', 'visited_counterquest'],
   ['visited_cherubs'],
   ['logo_spammed'],
 ];
 function syncGradientRUnlock() {
   try {
     const set = new Set(JSON.parse(localStorage.getItem('cc_unlocks') || '[]'));
-    const allFound = CC_SECRET_KEY_GROUPS.every(g => g.some(k => set.has(k)));
+    const found = CC_SECRET_KEY_GROUPS.filter(g => g.some(k => set.has(k))).length;
+    const allFound = found === CC_SECRET_KEY_GROUPS.length;
     if (allFound) localStorage.setItem('cc_gradientR_unlocked', '1');
     else          localStorage.removeItem('cc_gradientR_unlocked');
+    // Glowing aspect symbols unlock at one third of the secrets.
+    if (found >= Math.ceil(CC_SECRET_KEY_GROUPS.length / 3)) localStorage.setItem('cc_glow_unlocked', '1');
+    else                                                      localStorage.removeItem('cc_glow_unlocked');
   } catch {}
 }
 // Shared helpers for other pages that gate behind secret progress.
@@ -111,9 +115,14 @@ function ccPlaygroundUnlocked() {
   const { found, total } = ccSecretProgress();
   return found >= Math.ceil(total / 2);
 }
+function ccGlowUnlocked() {
+  const { found, total } = ccSecretProgress();
+  return found >= Math.ceil(total / 3);
+}
 if (typeof window !== 'undefined') {
   window.ccSecretProgress     = ccSecretProgress;
   window.ccPlaygroundUnlocked = ccPlaygroundUnlocked;
+  window.ccGlowUnlocked       = ccGlowUnlocked;
   window.CC_SECRET_KEY_GROUPS = CC_SECRET_KEY_GROUPS;
 }
 syncGradientRUnlock();
@@ -361,7 +370,7 @@ function pickPesterQuote() {
   try {
     const unlocks = JSON.parse(localStorage.getItem('cc_unlocks') || '[]');
     if (unlocks.includes('visited_predictions')) pool = pool.concat(PESTER_TAGGED_BC);
-    if (unlocks.includes('visited_oc_session'))  pool = pool.concat(PESTER_TAGGED_OC);
+    if (unlocks.includes('visited_counterquest'))  pool = pool.concat(PESTER_TAGGED_OC);
   } catch {}
   const pick = pool[Math.floor(Math.random() * pool.length)];
   // Resolve function-quotes at pick time

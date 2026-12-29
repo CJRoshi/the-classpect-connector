@@ -34,6 +34,7 @@
   <script type="text/babel" src="../components/header.js"></script>
   <script type="text/babel" src="../components/searchbar.js"></script>
   <script type="text/babel" src="../components/footer.js"></script>
+  <script type="text/babel" src="../components/tag-page.js"></script>
 
   <style>
     @font-face {
@@ -89,126 +90,24 @@
 <script type="text/babel">
 const { useState, useEffect } = React;
 
-/* Default theme */
-const defaultTheme = { 
-  bg: "#626262",
-  contentBg: "#d0d0d0",
-  textColor: "#000000",
-  accentBg: "#a0a0a0",
-  isDark: false
-};
-
-/* Character data */
 const alphaKids = [
-  {
-    name: "Jane Crocker",
-    color: "#00d5f2",
-    classpect: ["Maid", "Life"]
-  },
-  {
-    name: "Jake English",
-    color: "#1f9400",
-    classpect: ["Page", "Hope"]
-  },
-  {
-    name: "Roxy Lalonde",
-    color: "#ff6ff2",
-    classpect: ["Rogue", "Void"]
-  },
-  {
-    name: "Dirk Strider",
-    color: "#f2a400",
-    classpect: ["Prince", "Heart"]
-  }
+  { name: "Jane Crocker", color: "#00d5f2", classpect: ["Maid", "Life"],    logo: "../images/tags/JaneLogo.png" },
+  { name: "Jake English", color: "#1f9400", classpect: ["Page", "Hope"],     logo: "../images/tags/JakeLogo.png" },
+  { name: "Roxy Lalonde", color: "#ff6ff2", classpect: ["Rogue", "Void"],    logo: "../images/tags/RoxyLogo.png" },
+  { name: "Dirk Strider", color: "#f2a400", classpect: ["Prince", "Heart"],  logo: "../images/tags/DirkLogo.png" },
 ];
 
-const SBURBAlphaPage = () => {
-  const handleNavigate = (path) => {
-    window.location.href = `../index.html#${path}`;
-  };
-  
-  return (
-    <div style={{ 
-      backgroundColor: defaultTheme.bg, 
-      minHeight: '100vh'
-    }}>
-      <Header onNavigate={handleNavigate} theme={defaultTheme} />
-      
-      <div className="px-3 sm:px-6">
-        <div className="max-w-4xl mx-auto">
-          <SearchBar onNavigate={handleNavigate} theme={defaultTheme} />
-        </div>
-      </div>
-      
-      <div className="px-3 sm:px-6 pb-6">
-        <div className="max-w-4xl mx-auto">
-          <div style={{ 
-            backgroundColor: defaultTheme.contentBg, 
-            color: defaultTheme.textColor, 
-            padding: '24px', 
-            borderRadius: '8px', 
-            boxShadow: '0 4px 6px rgba(0,0,0,0.3)', 
-            border: `2px solid ${defaultTheme.accentBg}` 
-          }}>
-            {/* Title */}
-            <div className="text-center mb-6">
-              <h1 className="font-typostuck-title mb-2">SBURB Alpha</h1>
-              <p className="font-courier italic" style={{fontSize: '1.1rem', color: '#4b5563'}}>
-                Four Kids (And A Game That Fell Apart)
-              </p>
-              <p className="font-courier" style={{marginTop: '4px', fontSize: '0.8rem', color: '#4b5563'}}>
-                (also: <a href="https://cjroshi.github.io/the-session-scryer/scry.html#ALPHAKIDS" target="_blank" rel="noopener noreferrer" className="underline" style={{color: '#0000ee'}}>view on the Session Scryer</a>)
-              </p>
-            </div>
-            
-            {/* Characters */}
-            <div className="space-y-6">
-              {alphaKids.map((kid) => {
-                const [className, aspectName] = kid.classpect;
-                const path = `../index.html#/classpect/${className.toLowerCase()}-of-${aspectName.toLowerCase()}`;
-                
-                // Map names to logo files
-                const logoMap = {
-                  "Jane Crocker": "JaneLogo.png",
-                  "Jake English": "JakeLogo.png",
-                  "Roxy Lalonde": "RoxyLogo.png",
-                  "Dirk Strider": "DirkLogo.png"
-                };
-                
-                return (
-                  <div key={kid.name} className="border-l-4 pl-4" style={{borderColor: kid.color}}>
-                    <div className="flex items-baseline gap-2" style={{flexWrap:'wrap'}}>
-                      <img 
-                        src={`../images/tags/${logoMap[kid.name]}`}
-                        alt={`${kid.name} logo`}
-                        style={{height: '24px', width: 'auto', display: 'inline-block', verticalAlign: 'middle', marginRight: '4px'}}
-                      />
-                      <span className="font-courier-bold" style={{color: kid.color, fontSize: '1.2rem'}}>
-                        {kid.name}:
-                      </span>
-                      <a
-                        href={path}
-                        className="font-courier-bold hover:underline"
-                        style={{color: '#0000ee', textDecoration: 'none'}}
-                      >
-                        {className} of {aspectName}
-                      </a>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-          
-          <Footer theme={defaultTheme} />
-        </div>
-      </div>
-    </div>
-  );
+const config = {
+  sections: [{
+    title: 'SBURB Alpha',
+    subtitle: 'Four Kids (And A Game That Fell Apart)',
+    links: [{ label: 'view on the Session Scryer', href: 'https://cjroshi.github.io/the-session-scryer/scry.html#ALPHAKIDS' }],
+    members: alphaKids,
+  }],
 };
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
-root.render(<SBURBAlphaPage />);
+root.render(<TagListPage config={config} />);
 </script>
 </body>
 </html>

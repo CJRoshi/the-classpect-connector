@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sweet Bro and Hella Jeff - The Classpect Connector</title>
+  <meta name="description" content="Listing page for the characters of Sweet Bro and Hella Jeff, the comic by Dave Strider." />
+  <link rel="canonical" href="https://cjroshi.github.io/the-classpect-connector/tag/sbahj.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Sweet Bro and Hella Jeff - The Classpect Connector" />
+  <meta property="og:description" content="Listing page for the characters of Sweet Bro and Hella Jeff, the comic by Dave Strider." />
+  <meta property="og:url" content="https://cjroshi.github.io/the-classpect-connector/tag/sbahj.html" />
+  <meta property="og:image" content="https://cjroshi.github.io/the-classpect-connector/images/special/sbahj/logo.jpg" />
+  <meta property="og:site_name" content="The Classpect Connector" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Sweet Bro and Hella Jeff - The Classpect Connector" />
+  <meta name="twitter:description" content="Listing page for the characters of Sweet Bro and Hella Jeff, the comic by Dave Strider." />
+  <meta name="twitter:image" content="https://cjroshi.github.io/the-classpect-connector/images/special/sbahj/logo.jpg" />
+  <link rel="icon" type="image/png" href="../images/logos/connector/regular.png" />
+
+  <!-- React 18 -->
+  <script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+
+  <!-- Babel -->
+  <script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <link rel="stylesheet" href="../components/mobile.css">
+
+  <!-- Shared Components -->
+  <script type="text/babel" src="../components/constants.js"></script>
+  <script type="text/babel" src="../components/header.js"></script>
+  <script type="text/babel" src="../components/searchbar.js"></script>
+  <script type="text/babel" src="../components/footer.js"></script>
+
+  <style>
+    @font-face {
+      font-family: 'Typostuck';
+      src: url('../fonts/TYPOSTUCK.ttf') format('truetype');
+    }
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body, html {
+      width: 100%;
+      min-height: 100vh;
+      font-family: 'Courier New', monospace;
+    }
+    
+    /* Font classes */
+    .font-typostuck {
+      font-family: 'Typostuck', 'Courier New', monospace;
+      font-size: 1.25rem;
+      font-weight: normal;
+    }
+    
+    .font-typostuck-title {
+      font-family: 'Typostuck', 'Courier New', monospace;
+      font-size: 2.5rem;
+      font-weight: normal;
+    }
+    
+    .font-typostuck-header {
+      font-family: 'Typostuck', 'Courier New', monospace;
+      font-size: 1.75rem;
+      font-weight: normal;
+    }
+    
+    .font-courier {
+      font-family: 'Courier New', monospace;
+    }
+    
+    .font-courier-bold {
+      font-family: 'Courier New', monospace;
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+/* =========================
+   PAGE CONFIG — edit this block to reuse the page for another tag.
+   ========================= */
+const PAGE = {
+  tag: 'sweetbroandhellajeff',     // characters.json tag that fills the list
+  title: 'Sweet Bro and Hella Jeff',   // alt text for the logo
+  logo: '../images/special/sbahj/logo.jpg',
+  subtitle: 'today time on swbahj',
+  hint: '(click the blue thigns. they are HIGH CL ASS PECS',
+  links: [
+    { label: 'read the comic', href: 'http://www.mspaintadventures.com/sweetbroandhellajeff/' }
+  ],
+  font: "'Comic Sans MS', 'Comic Sans', 'Comic Neue', cursive",
+  // Link text shown instead of "Class of Aspect" for each character.
+  linkLabels: {
+    'Sweet Bro':  'IT KEEPS HAPENING',
+    'Hella Jeff': 'no you dumb homo TOOL your BREATHing wrong',
+  },
+  // Colors that would vanish on this page are swapped here (display only).
+  colorOverrides: {},
+  // The Homestuck Official Store "ad" (set to null to remove it).
+  ad: {
+    href: 'https://homestuckofficial.store/',
+    tile:   '../images/special/sbahj/moneytile.gif',
+    hussie: '../images/special/sbahj/awyeahbitches.gif',
+    banner: '../images/special/sbahj/ad_hsstore_sbahj.jpg',
+    money:  '../images/special/sbahj/madlewwtz.gif',
+    shout:  'HUSS HUSS HUSS',
+  },
+};
+
+/* Header/footer theme */
+const pageTheme = {
+  bg: "#0000ff",
+  contentBg: "#ffffff",
+  textColor: "#ffffff",
+  accentBg: "#00ff00",
+  headerBg: "#00ff00",
+  isDark: true
+};
+
+/* Fake buttons  */
+const navBtnBase = {
+  display: 'inline-block',
+  fontFamily: PAGE.font,
+  fontWeight: 'bold',
+  fontSize: '1.05rem',
+  textDecoration: 'none',
+  padding: '10px 18px',
+  textAlign: 'center',
+  lineHeight: 1.1,
+};
+const backBtn = { ...navBtnBase, background: '#000000', color: '#ffff00', border: '5px solid #00ff00' };
+const nextBtn = { ...navBtnBase, background: '#ff0000', color: '#ffff00', border: '5px solid #33ccff' };
+
+const TagPage = () => {
+  const [members, setMembers] = useState(null);
+
+  const handleNavigate = (path) => {
+    window.location.href = `../index.html#${path}`;
+  };
+
+  useEffect(() => {
+    fetch('../data/characters.json')
+      .then(r => r.json())
+      .then(data => {
+        const list = [];
+        ['canon', 'nonCanon'].forEach(section => {
+          Object.entries(data[section] || {}).forEach(([name, c]) => {
+            if ((c.tags || []).includes(PAGE.tag) && Array.isArray(c.classpect)) {
+              list.push({ name, color: c.color, classpect: c.classpect });
+            }
+          });
+        });
+        setMembers(list);
+      })
+      .catch(() => setMembers([]));
+  }, []);
+
+  return (
+    <div style={{ backgroundColor: pageTheme.bg, minHeight: '100vh' }}>
+      <style>{`
+        @keyframes swbahj-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.15; } }
+        .swbahj-blink { animation: swbahj-blink 1s steps(1) infinite; }
+        .swbahj-koan:hover { background: #ffff00; }
+        @media (prefers-reduced-motion: reduce) { .swbahj-blink { animation: none; } }
+      `}</style>
+
+      <Header onNavigate={handleNavigate} theme={pageTheme} />
+
+      <div className="px-3 sm:px-6">
+        <div className="max-w-4xl mx-auto">
+          <SearchBar onNavigate={handleNavigate} theme={pageTheme} />
+        </div>
+      </div>
+
+      <div className="px-3 sm:px-6 pb-6">
+        <div className="mx-auto" style={{ maxWidth: '800px' }}>
+
+          <div style={{ backgroundColor: '#ff00ff', padding: '12px 14px 24px', fontFamily: PAGE.font }}>
+
+            {/* Logo */}
+            <h1 style={{ margin: 0 }}>
+              <img
+                src={PAGE.logo}
+                alt={PAGE.title}
+                style={{ display: 'block', width: '100%', height: 'auto' }}
+              />
+            </h1>
+
+            {/* Nav buttons */}
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '18px', flexWrap: 'wrap', margin: '18px 0' }}>
+              <a href="../index.html" style={backBtn}>&lt;- BACK<br />WARDS</a>
+              {PAGE.links.map((l) => (
+                <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" style={nextBtn}>
+                  NEXT..... &gt;<br />COMIC
+                </a>
+              ))}
+            </div>
+
+            {/* White comic panel */}
+            <div style={{
+              backgroundColor: '#ffffff',
+              color: '#000000',
+              padding: '18px 16px 22px',
+              textAlign: 'center',
+            }}>
+              <p style={{
+                fontSize: '1.9rem',
+                fontWeight: 'bold',
+                margin: '0 0 10px',
+                background: 'linear-gradient(90deg, #ff8c00, #00c853)',
+                WebkitBackgroundClip: 'text',
+                backgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                color: 'transparent',
+              }}>
+                {PAGE.subtitle}
+              </p>
+
+              <p style={{ fontSize: '0.9rem', color: '#00cc66', fontWeight: 'bold', textShadow: '0 0 6px #66ff99', margin: '0 0 22px' }}>
+                {PAGE.hint}
+              </p>
+
+              {members === null && <p>Loading...</p>}
+
+              {members && members.map((m) => {
+                const [className, aspectName] = m.classpect;
+                const path = `../index.html#/classpect/${className.toLowerCase()}-of-${aspectName.toLowerCase()}`;
+                const color = PAGE.colorOverrides[m.name] || m.color;
+                const label = PAGE.linkLabels[m.name] || `${className} of ${aspectName}`;
+                return (
+                  <div key={m.name} style={{ margin: '0 0 26px' }}>
+                    <div style={{ color, fontSize: '1.6rem', fontWeight: 'bold', marginBottom: '4px' }}>
+                      {m.name}
+                    </div>
+                    <a
+                      href={path}
+                      className="swbahj-koan swbahj-blink"
+                      style={{ color: '#0000ee', textDecoration: 'underline', fontSize: '1.05rem' }}
+                    >
+                      {label}
+                    </a>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* The Homestuck Official Store ad (below the main content) */}
+            {PAGE.ad && (
+              <a
+                href={PAGE.ad.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Homestuck Official Store"
+                style={{ display: 'block', margin: '18px 0 0' }}
+              >
+                <div className="swbahj-ad" style={{
+                  position: 'relative',
+                  width: '100%',
+                  aspectRatio: '823 / 454',
+                  overflow: 'hidden',
+                  backgroundImage: `url('${PAGE.ad.tile}')`,
+                  backgroundRepeat: 'repeat',
+                  imageRendering: 'pixelated',
+                  border: '3px solid #ff00ff',
+                  containerType: 'inline-size',
+                }}>
+                  <img src={PAGE.ad.hussie} alt="" style={{ position: 'absolute', left: '10%', top: '9%', width: '80.7%', height: 'auto' }} />
+                  <img src={PAGE.ad.banner} alt="" style={{ position: 'absolute', left: '5.5%', top: '43%', width: '88.5%', height: 'auto', border: '2px solid #00ff00', boxSizing: 'border-box' }} />
+
+                  {/* Bottom row */}
+                  <div style={{
+                    position: 'absolute', left: '4%', right: '2%', top: '64%',
+                    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '2%',
+                  }}>
+                    <div style={{
+                      flex: '1 1 0', minWidth: 0,
+                      fontFamily: PAGE.font, fontWeight: 'bold', fontSize: '5.8cqw', lineHeight: 1,
+                      color: '#ff0000', whiteSpace: 'nowrap', letterSpacing: '0.03em',
+                      textShadow: '0.4cqw 0.4cqw 0 #ffff00, -0.25cqw -0.25cqw 0 #000000',
+                      transform: 'rotate(-3deg)',
+                    }}>
+                      {PAGE.ad.shout}
+                    </div>
+                    <img src={PAGE.ad.money} alt="" style={{ flex: '0 0 34%', width: '34%', height: 'auto' }} />
+                  </div>
+                </div>
+              </a>
+            )}
+          </div>
+
+          <Footer theme={pageTheme} />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<TagPage />);
+</script>
+</body>
+</html>

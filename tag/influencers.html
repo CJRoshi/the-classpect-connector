@@ -210,16 +210,19 @@ const defaultTheme = {
                       strip feels too wide / narrow. Strips cover the
                       full width of the panel with no gaps so every pixel
                       maps to exactly one character.
+     - tipX:          where the hover tooltip points, in % of panel width
+                      (center it on the character's head). Independent of
+                      the hot-zone strip.
    Array order is BACK-TO-FRONT — later entries paint on top of earlier
    ones. The group sits in a circle, so depth ordering per user spec:
      Avril (furthest back)  →  Ruthie + Silas (mid, on opposite sides
      so they don't overlap each other) → Imode (closest to camera,
      foreground). */
 const INFLUENCER_LAYOUT = [
-  { id: 'avril',  characterKey: 'Avril Thorpe',         image: '../images/special/influencers/avril.png',  x: 52, w: 18 },
-  { id: 'ruthie', characterKey: 'Ruthie Gold',          image: '../images/special/influencers/ruthie.png', x:  0, w: 30 },
-  { id: 'silas',  characterKey: 'Silas P. Beauregard',  image: '../images/special/influencers/silas.png',  x: 70, w: 30 },
-  { id: 'imode',  characterKey: 'Imode Kurita',         image: '../images/special/influencers/imode.png',  x: 30, w: 22 },
+  { id: 'avril',  characterKey: 'Avril Thorpe',         image: '../images/special/influencers/avril.png',  x: 52, w: 18, tipX: 56 },
+  { id: 'ruthie', characterKey: 'Ruthie Gold',          image: '../images/special/influencers/ruthie.png', x:  0, w: 30, tipX: 30 },
+  { id: 'silas',  characterKey: 'Silas P. Beauregard',  image: '../images/special/influencers/silas.png',  x: 70, w: 30, tipX: 75 },
+  { id: 'imode',  characterKey: 'Imode Kurita',         image: '../images/special/influencers/imode.png',  x: 30, w: 22, tipX: 43 },
 ];
 const LAYOUT_BY_ID = Object.fromEntries(INFLUENCER_LAYOUT.map(l => [l.id, l]));
 
@@ -275,7 +278,9 @@ const InfluencersPage = () => {
      (color / classpect for the tooltip). */
   const activeLayout = active ? LAYOUT_BY_ID[active] : null;
   const activeChar   = activeLayout ? characters[activeLayout.characterKey] : null;
-  const activeTooltipX = activeLayout ? (activeLayout.x + activeLayout.w / 2) : 0;
+  // Tooltip points at the character's head (tipX, % of the scene width); the hover
+  // hitbox (x/w) is separate. Falls back to the hitbox center.
+  const activeTooltipX = activeLayout ? (activeLayout.tipX ?? (activeLayout.x + activeLayout.w / 2)) : 0;
 
   /* Tooltip-box edge clamp. */
   useEffect(() => {

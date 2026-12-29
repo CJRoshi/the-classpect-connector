@@ -291,7 +291,7 @@ const PreviewGrid = ({ theme }) => (
    flag strings maintained by:
      * searchbar.js  — writes `sr_<id>` when a secret redirect fires
      * tag/cherubs.html — writes `visited_cherubs` on first visit
-     * tag/oc-session.html — writes `visited_oc_session` on first visit. 
+     * tag/counterquest.html — writes `visited_counterquest` on first visit. 
 */
 const SECRET_REGISTRY = [
   { keys: ['sr_mutt_of_slop'],           label: '"Mutt of Slop"' },
@@ -310,10 +310,11 @@ const SECRET_REGISTRY = [
     revisitUrl: './index.html#/classpect/heir-of-breath' },
   { keys: ['sr_son_of_god'],             label: '"Son of God"' },
   // Merged entry.
-  { keys: ['sr_myocdonotsteal', 'visited_oc_session'],
+  { keys: ['sr_counterquest', 'visited_counterquest'],
     label: 'Got Counterquest Lore',
-    revisitUrl: './tag/oc-session.html' },
-  { keys: ['visited_cherubs'],           label: 'Found Allie',
+    revisitUrl: './tag/counterquest.html' },
+  { keys: ['visited_cherubs'],           label: 'found me.',
+    labelColor: '#ff0000',   // al's text color
     revisitUrl: './index.html#/classpect/muse-of-space' },
   { keys: ['logo_spammed'],              label: 'Got Pestered' },
 ];
@@ -401,7 +402,7 @@ const SecretsTracker = () => {
                   alignItems: 'center',
                   gap: '12px',
                 }}>
-                  <span>{s.label}</span>
+                  <span style={s.labelColor ? { color: s.labelColor } : undefined}>{s.label}</span>
                   {s.revisitUrl && (
                     <a href={s.revisitUrl}
                        style={{
@@ -492,7 +493,9 @@ const SettingsPage = () => {
   const handleNavigate = path => { window.location.href = `./index.html#${path}`; };
 
   const graphSettings = ['graphXAxisLabels', 'graphYAxisLabels'];
-  const styleSettings = ['glyphRingMode', 'glyphOutlineMode', 'glyphOutlineThickness', 'imageExportFormat'];
+  // glyphAspectStyle only has one allowed value until it's unlocked, so its row stays hidden.
+  const styleSettings = ['glyphRingMode', 'glyphAspectStyle', 'glyphOutlineMode', 'glyphOutlineThickness', 'imageExportFormat']
+    .filter(name => Settings.registry[name].values.length > 1);
 
   return (
     <div style={{ backgroundColor: defaultTheme.bg, minHeight: '100vh' }}>

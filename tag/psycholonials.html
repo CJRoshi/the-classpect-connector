@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Psycholonials - The Classpect Connector</title>
+  <meta name="description" content="Listing page for the characters of Psycholonials, the visual novel by Andrew Hussie." />
+  <link rel="canonical" href="https://cjroshi.github.io/the-classpect-connector/tag/psycholonials.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Psycholonials - The Classpect Connector" />
+  <meta property="og:description" content="Listing page for the characters of Psycholonials, the visual novel by Andrew Hussie." />
+  <meta property="og:url" content="https://cjroshi.github.io/the-classpect-connector/tag/psycholonials.html" />
+  <meta property="og:image" content="https://cjroshi.github.io/the-classpect-connector/images/psycholonials/psycholonialsbg.png" />
+  <meta property="og:site_name" content="The Classpect Connector" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Psycholonials - The Classpect Connector" />
+  <meta name="twitter:description" content="Listing page for the characters of Psycholonials, the visual novel by Andrew Hussie." />
+  <meta name="twitter:image" content="https://cjroshi.github.io/the-classpect-connector/images/psycholonials/psycholonialsbg.png" />
+  <link rel="icon" type="image/png" href="../images/logos/connector/regular.png" />
+
+  <!-- React 18 -->
+  <script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+
+  <!-- Babel -->
+  <script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <link rel="stylesheet" href="../components/mobile.css">
+
+  <!-- Shared Components -->
+  <script type="text/babel" src="../components/constants.js"></script>
+  <script type="text/babel" src="../components/header.js"></script>
+  <script type="text/babel" src="../components/searchbar.js"></script>
+  <script type="text/babel" src="../components/footer.js"></script>
+  <script type="text/babel" src="../components/tag-page.js"></script>
+
+  <style>
+    @font-face {
+      font-family: 'Typostuck';
+      src: url('../fonts/TYPOSTUCK.ttf') format('truetype');
+    }
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body, html {
+      width: 100%;
+      min-height: 100vh;
+      font-family: 'Courier New', monospace;
+    }
+    
+    /* Font classes */
+    .font-typostuck {
+      font-family: 'Typostuck', 'Courier New', monospace;
+      font-size: 1.25rem;
+      font-weight: normal;
+    }
+    
+    .font-typostuck-title {
+      font-family: 'Typostuck', 'Courier New', monospace;
+      font-size: 2.5rem;
+      font-weight: normal;
+    }
+    
+    .font-typostuck-header {
+      font-family: 'Typostuck', 'Courier New', monospace;
+      font-size: 1.75rem;
+      font-weight: normal;
+    }
+    
+    .font-courier {
+      font-family: 'Courier New', monospace;
+    }
+    
+    .font-courier-bold {
+      font-family: 'Courier New', monospace;
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+const config = {
+  theme: {
+    bg: "#0b1530",
+    contentBg: "rgba(8, 12, 28, 0.94)",
+    textColor: "#ffffff",
+    accentBg: "#2b3f73",
+    headerBg: "#142349",
+    isDark: true,
+    boxShadow: '0 4px 6px rgba(0,0,0,0.5)',
+  },
+  background: '../images/psycholonials/psycholonialsbg.png',
+  pixelated: true,                 // keep the low-res wallpaper crisp when scaled up
+  linkColor: '#8ab4ff',            // readable on dark; #0000ee is not
+  mutedColor: '#b6c2e0',
+  credit: 'Wallpaper by Andrew Hussie, wiki edit by Niklink (via HSMusic Wiki)',
+  sections: [{
+    title: 'Psycholonials',
+    // The logo has a solid black background; 'screen' hides it on a dark page.
+    logo: { src: '../images/psycholonials/pslogo.webp', alt: 'Psycholonials', blend: 'screen', maxWidth: '380px' },
+    subtitle: 'Two Influencers, One Daring New Brand',
+    links: [{ label: 'read the visual novel', href: 'https://homestuck.com/psycholonials' }],
+    source: { tag: 'psycholonials' },
+    // Colors that would vanish on this dark page are swapped here (display only).
+    colorOverrides: { 'Percy': '#ffffff' },
+  }],
+};
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<TagListPage config={config} />);
+</script>
+</body>
+</html>

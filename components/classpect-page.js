@@ -56,11 +56,7 @@ const ClasspectPage = ({className, aspectName, onNavigate, theme})=>{
 
   // ── Unlock system ──────────────────────────────────────────────────────────
   // Read which conditions have been met from localStorage (once, at render time).
-  const [unlockedSet] = React.useState(() => {
-    try {
-      return new Set(JSON.parse(localStorage.getItem('cc_unlocks') || '[]'));
-    } catch { return new Set(); }
-  });
+  const [unlockedSet] = React.useState(() => new Set(CCUnlocks.all()));
 
   // ── Jade peek (Witch of Space + BC visit) ────────────────────────────────
   // Easter egg: after visiting the Beyond Canon tag page OR the BC

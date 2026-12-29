@@ -15,6 +15,13 @@ const CC_GRADIENTR_UNLOCKED = (() => {
   catch { return false; }
 })();
 
+/* Glowing aspect symbols are gated behind one third of the secrets.
+   header.js writes the flag (see syncGradientRUnlock). */
+const CC_GLOW_UNLOCKED = (() => {
+  try { return localStorage.getItem('cc_glow_unlocked') === '1'; }
+  catch { return false; }
+})();
+
 /* Registry — one entry per setting.
      kind:    'enum' | 'bool'
      default: canonical default value (returned when unset/invalid)
@@ -87,6 +94,16 @@ const SETTINGS_REGISTRY = {
     },
     label:       'Outline',
     description: "Lunar-sway stroke on the ring & disc edges.",
+  },
+  /* Aspect symbol style in the glyph. 'glow' is hidden until unlocked:
+     with only one allowed value the Settings page doesn't show the row. */
+  glyphAspectStyle: {
+    kind:        'enum',
+    default:     'standard',
+    values:      CC_GLOW_UNLOCKED ? ['standard', 'glow'] : ['standard'],
+    valueLabels: { standard: 'Standard', glow: 'Glowing' },
+    label:       'Aspect symbol',
+    description: "Plain aspect symbols, or the glowing outlined versions.",
   },
   glyphOutlineThickness: {
     kind:        'enum',

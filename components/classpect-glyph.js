@@ -288,7 +288,7 @@ async function loadRingStrokeOverlay(className, outlineColor, strokeW = 1) {
   document.body.removeChild(holder);
 
   // Serialize the stroke-only SVG twice: imgSvg, inlineSvg
-  const imgSvg = new XMLSerializer().serializeToString(svgEl);
+  const imgSvg = svgWithIntrinsicSize(new XMLSerializer().serializeToString(svgEl));
   svgEl.setAttribute('width',  '100%');
   svgEl.setAttribute('height', '100%');
   svgEl.setAttribute('style',  'display:block;');
@@ -310,14 +310,43 @@ async function loadRingStrokeOverlay(className, outlineColor, strokeW = 1) {
   return result;
 }
 
+/* Give an SVG an explicit pixel width/height taken from its viewBox. */
+function svgWithIntrinsicSize(svgText) {
+  try {
+    const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+    const el = doc.documentElement;
+    if (!el || el.nodeName.toLowerCase() !== 'svg') return svgText;
+    const isPx = (v) => v && !String(v).includes('%') && parseFloat(v) > 0;
+    if (isPx(el.getAttribute('width')) && isPx(el.getAttribute('height'))) return svgText;
+    const vb = (el.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+    if (vb.length === 4 && vb[2] > 0 && vb[3] > 0) {
+      el.setAttribute('width',  String(vb[2]));
+      el.setAttribute('height', String(vb[3]));
+    }
+    return new XMLSerializer().serializeToString(el);
+  } catch {
+    return svgText;
+  }
+}
+
 /* Rasterize a URL to an off-screen canvas at `resPx` × `resPx`. */
 async function rasterize(url, targetLongSide) {
   const img = new Image();
+  // SVGs are fetched and re-served as a size-explicit data URL (see above).
+  let src = url;
+  let sizedUrl = null;
+  if (/\.svg(\?|$)/i.test(url)) {
+    try {
+      const text = await (await fetch(url)).text();
+      sizedUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgWithIntrinsicSize(text));
+      src = sizedUrl;
+    } catch { /* fall back to the plain URL */ }
+  }
   try {
     await new Promise((resolve, reject) => {
       img.onload  = resolve;
       img.onerror = () => reject(new Error(`Failed to load ${url}`));
-      img.src = url;
+      img.src = src;
     });
   } catch (err) {
     console.error(err);
@@ -337,7 +366,7 @@ async function rasterize(url, targetLongSide) {
   ctx.drawImage(img, 0, 0, w, h);
   // `size` alias kept for callers that assume square rasters (ring
   // geometry math). It equals w since rings are 1:1 in the source.
-  return { img, rgba: ctx.getImageData(0, 0, w, h).data, w, h, size: w };
+  return { img, rgba: ctx.getImageData(0, 0, w, h).data, w, h, size: w, sizedUrl };
 }
 
 /* Full-image bbox of non-transparent pixels, expressed as unit-square
@@ -436,6 +465,7 @@ async function loadRingGeometry(className) {
     outerCyFrac,
     img: raster.img,  // reusable HTMLImageElement for canvas re-blit
     url,
+    maskUrl: raster.sizedUrl || url,   // size-explicit copy for CSS mask-image
   };
   ringGeometryCache[className] = result;
   return result;
@@ -472,8 +502,9 @@ async function loadAspectBboxCropped(aspect) {
   const cropH = bboxFrac.hFrac * vbH;
 
   svgEl.setAttribute('viewBox', `${cropX} ${cropY} ${cropW} ${cropH}`);
-  svgEl.removeAttribute('width');
-  svgEl.removeAttribute('height');
+  // Explicit size matching the cropped viewBox (see svgWithIntrinsicSize).
+  svgEl.setAttribute('width',  String(cropW));
+  svgEl.setAttribute('height', String(cropH));
 
   const serialized = new XMLSerializer().serializeToString(svgEl);
   const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(serialized);
@@ -490,9 +521,37 @@ async function loadAspectBboxCropped(aspect) {
     dataUrl,
     bboxW: cropW,
     bboxH: cropH,
+    cropX, cropY,          // crop origin in the symbol's own coordinates (for the glow variant)
     img: finalImg,
   };
   aspectAssetCache[aspect] = result;
+  return result;
+}
+
+/* Glowing variant of an aspect symbol. */
+const GLOW_PAD = 36;
+const aspectGlowCache = {};
+async function loadAspectGlowCropped(aspect) {
+  if (aspectGlowCache[aspect]) return aspectGlowCache[aspect];
+  const base = await loadAspectBboxCropped(aspect);
+  if (!base) return null;
+  let text;
+  try {
+    text = await (await fetch(`./images/aspects/outline/${aspect}.svg`)).text();
+  } catch { return null; }
+  const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+  const svgEl = doc.documentElement;
+  const x = base.cropX - GLOW_PAD, y = base.cropY - GLOW_PAD;
+  const w = base.bboxW + 2 * GLOW_PAD, h = base.bboxH + 2 * GLOW_PAD;
+  svgEl.setAttribute('viewBox', `${x} ${y} ${w} ${h}`);
+  svgEl.setAttribute('width',  String(w));       // explicit size (see svgWithIntrinsicSize)
+  svgEl.setAttribute('height', String(h));
+  const dataUrl = 'data:image/svg+xml;charset=utf-8,' +
+    encodeURIComponent(new XMLSerializer().serializeToString(svgEl));
+  const img = new Image();
+  await new Promise((resolve) => { img.onload = resolve; img.onerror = resolve; img.src = dataUrl; });
+  const result = { dataUrl, img, growW: w / base.bboxW, growH: h / base.bboxH };
+  aspectGlowCache[aspect] = result;
   return result;
 }
 
@@ -613,12 +672,14 @@ const ClasspectGlyph = React.forwardRef(({
   const [outlineModeSetting, setOutlineModeSetting] = React.useState(() => Settings.get('glyphOutlineMode'));
   const [outlineThkSetting,  setOutlineThkSetting]  = React.useState(() => Settings.get('glyphOutlineThickness'));
   const [imageFmtSetting,    setImageFmtSetting]    = React.useState(() => Settings.get('imageExportFormat'));
+  const [aspectStyleSetting, setAspectStyleSetting] = React.useState(() => Settings.get('glyphAspectStyle'));
   React.useEffect(() => {
     const onChange = (ev) => {
       if (ev.detail?.name === 'glyphRingMode')         setRingModeSetting(Settings.get('glyphRingMode'));
       if (ev.detail?.name === 'glyphOutlineMode')      setOutlineModeSetting(Settings.get('glyphOutlineMode'));
       if (ev.detail?.name === 'glyphOutlineThickness') setOutlineThkSetting(Settings.get('glyphOutlineThickness'));
       if (ev.detail?.name === 'imageExportFormat')     setImageFmtSetting(Settings.get('imageExportFormat'));
+      if (ev.detail?.name === 'glyphAspectStyle')      setAspectStyleSetting(Settings.get('glyphAspectStyle'));
     };
     window.addEventListener('cc-setting-change', onChange);
     return () => window.removeEventListener('cc-setting-change', onChange);
@@ -704,7 +765,7 @@ const ClasspectGlyph = React.forwardRef(({
   // The colored ring silhouette. Background is either a solid color
   // OR a radial gradient (for the "gradient" mode). The ring SVG's
   // alpha is used as a mask so only ring-shaped pixels are painted.
-  const ringMaskUrl = `./images/classes/rings/${cls}.svg`;
+  const ringMaskUrl = ringGeom?.maskUrl || `./images/classes/rings/${cls}.svg`;
 
   // Gradient goes from the ring's inner hole (dark stop) out to its
   // visible outer edge (bright stop). 
@@ -809,6 +870,26 @@ const ClasspectGlyph = React.forwardRef(({
     aspectRenderW = bboxW * scale;
     aspectRenderH = bboxH * scale;
   }
+  // Glowing symbols (Settings > Aspect symbol, unlocked at 1/3 secrets).
+  // Falls back to the standard symbol until the glow asset has loaded.
+  const glowWanted = aspectStyleSetting === 'glow';
+  const [aspectGlow, setAspectGlow] = React.useState(null);
+  React.useEffect(() => {
+    setAspectGlow(null);                      // don't show the previous aspect's glow
+    if (!glowWanted) return;
+    let cancelled = false;
+    // null = still loading, false = couldn't load (fall back to the standard symbol)
+    loadAspectGlowCropped(asp).then((g) => { if (!cancelled) setAspectGlow(g || false); });
+    return () => { cancelled = true; };
+  }, [asp, glowWanted]);
+  // What actually gets drawn: image + its draw size (the glow image is
+  // larger than the symbol's footprint so the symbol itself keeps its size).
+  const useGlow  = glowWanted && !!aspectGlow;
+  const artUrl   = useGlow ? aspectGlow.dataUrl : aspectAsset?.dataUrl;
+  const artImg   = useGlow ? aspectGlow.img     : aspectAsset?.img;
+  const artW     = aspectRenderW * (useGlow ? aspectGlow.growW : 1);
+  const artH     = aspectRenderH * (useGlow ? aspectGlow.growH : 1);
+
   // Per-aspect nudge inside the disc (see ASPECT_DISC_OFFSET_FRAC).
   const _aspOff      = ASPECT_DISC_OFFSET_FRAC[asp] || {};
   const aspectXOffset = (_aspOff.x || 0) * discSize;
@@ -849,10 +930,10 @@ const ClasspectGlyph = React.forwardRef(({
     }
 
     // 2. Aspect symbol.
-    if (aspectAsset.img && aspectAsset.img.complete) {
-      const aw = cs(aspectRenderW);
-      const ah = cs(aspectRenderH);
-      ctx.drawImage(aspectAsset.img, cs(discCxPx + aspectXOffset) - aw / 2, cs(discCyPx + aspectYOffset) - ah / 2, aw, ah);
+    if (artImg && artImg.complete) {
+      const aw = cs(artW);
+      const ah = cs(artH);
+      ctx.drawImage(artImg, cs(discCxPx + aspectXOffset) - aw / 2, cs(discCyPx + aspectYOffset) - ah / 2, aw, ah);
     }
 
     // 3. Ring — tint via scratch canvas + source-in. Scratch is sized
@@ -1007,7 +1088,7 @@ const ClasspectGlyph = React.forwardRef(({
     const discR = cs(discSize / 2);
     const discX = PAD + cs(discCxPx);
     const discY = PAD + cs(discCyPx);
-    const aw = cs(aspectRenderW), ah = cs(aspectRenderH);
+    const aw = cs(artW), ah = cs(artH);
     const asX = PAD + cs(discCxPx + aspectXOffset) - aw / 2;
     const asY = PAD + cs(discCyPx + aspectYOffset) - ah / 2;
 
@@ -1072,7 +1153,7 @@ const ClasspectGlyph = React.forwardRef(({
     }
     out += `/>`;
     // 2. Aspect symbol — nested <image> using the cached bbox-cropped data URL.
-    out += `<image href="${escAttr(aspectAsset.dataUrl)}" x="${asX}" y="${asY}" `;
+    out += `<image href="${escAttr(artUrl)}" x="${asX}" y="${asY}" `;
     out += `width="${aw}" height="${ah}" preserveAspectRatio="xMidYMid meet"/>`;
     // 3. Ring fill — nested SVG with recolored ring shapes. The gradient
     //    def lives INSIDE this nested svg so its userSpaceOnUse coords
@@ -1150,7 +1231,7 @@ const ClasspectGlyph = React.forwardRef(({
   React.useImperativeHandle(ref, () => ({
     composeStaticPng: (outputSize) => composeStaticPng(outputSize),
     composeStaticSvg: (outputSize) => composeStaticSvg(outputSize),
-    isReady:          () => Boolean(ringGeom && aspectAsset),
+    isReady:          () => Boolean(ringGeom && aspectAsset && (!glowWanted || aspectGlow !== null)),
   }));
 
   const substanceUid = React.useId();
@@ -1366,14 +1447,14 @@ const ClasspectGlyph = React.forwardRef(({
           {/* 2. Aspect symbol, bbox-cropped + centered on the disc. */}
           {aspectAsset && ringGeom && (
             <img
-              src={aspectAsset.dataUrl}
+              src={artUrl}
               alt=""
               style={{
                 position: 'absolute',
-                top:  `${discCyPx + aspectYOffset - aspectRenderH / 2}px`,
-                left: `${discCxPx + aspectXOffset - aspectRenderW / 2}px`,
-                width:  `${aspectRenderW}px`,
-                height: `${aspectRenderH}px`,
+                top:  `${discCyPx + aspectYOffset - artH / 2}px`,
+                left: `${discCxPx + aspectXOffset - artW / 2}px`,
+                width:  `${artW}px`,
+                height: `${artH}px`,
                 pointerEvents: 'none',
               }}
             />

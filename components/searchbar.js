@@ -104,6 +104,20 @@ const SearchBar = ({ onNavigate, theme }) => {
     });
     pages.push({
       type: 'tag',
+      display: 'Sweet Bro and Hella Jeff',
+      path: './tag/sbahj.html',
+      searchTerms: ['sweet bro and hella jeff', 'sweetbroandhellajeff', 'sbahj', 'sweet bro', 'hella jeff', 'sweetbro', 'hellajeff'],
+      isExternal: true
+    });
+    pages.push({
+      type: 'tag',
+      display: 'Psycholonials',
+      path: './tag/psycholonials.html',
+      searchTerms: ['psycholonials', 'psycholonial', 'psychonials', 'psycholonials cast'],
+      isExternal: true
+    });
+    pages.push({
+      type: 'tag',
       display: 'SGRUB Beta',
       path: './tag/sgrub-beta.html',
       searchTerms: ['sgrub beta', 'sgrubbeta', 'sgrub-beta', 'beta trolls', 'betatrolls', 'alternian trolls'],
@@ -404,9 +418,9 @@ const SearchBar = ({ onNavigate, theme }) => {
       url: "https://youtu.be/GTh5J0HsIAg?si=gpAQLAj0UMtSq-md" // Several euphemisms for "Jesus" redirecting to that video of Morshu reading the whole Bible
     },
     {
-      id: 'myocdonotsteal',
-      searchTerms: ['myocdonotsteal', 'stera', 'stera2', 'sterahalf', 'loredump', 'counterquest', 'cqc'],
-      url: './tag/oc-session.html'
+      id: 'counterquest',
+      searchTerms: ['myocdonotsteal', 'stera', 'stera2', 'sterahalf', 'loredump', 'counterquest', 'cqc', 'win if you want', 'winifyouwant', 'winifuwant', 'win if u want', 'modern talking', 'moderntalking'],
+      url: './tag/counterquest.html'
     }
   ];
 
@@ -418,7 +432,7 @@ const SearchBar = ({ onNavigate, theme }) => {
                          window.location.pathname.includes('balanced.html') ||
                          window.location.pathname.includes('symmetric.html') ||
                          window.location.pathname.includes('predictions.html') ||
-                         window.location.pathname.includes('oc-session.html') ||
+                         window.location.pathname.includes('counterquest.html') ||
                          window.location.pathname.includes('/tag/');
                          
   const isInSubdirectory = window.location.pathname.includes('/tag/');

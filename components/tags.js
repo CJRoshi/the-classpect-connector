@@ -32,7 +32,7 @@ const TAG_PRIORITY = {
   'influencer': 14,
 
   // Tier 5: Non-canon special tags
-  'original-character': 100,
+  'counterquest': 100,
   'sweetbroandhellajeff': 101,
   'psycholonials': 102
   // Rung tags ('rung-1' … 'rung-26') are auto-generated below and
@@ -139,17 +139,19 @@ const TAG_METADATA = {
   },
   
   // Non-canon special tags
-  'original-character': {
-    label: 'CounterQuest',
+  'counterquest': {
+    label: 'Counterquest',
     color: '#757575',
-    route: '/tag/oc-session',
-    // Route is only active once the OC session page has been visited
-    unlockCondition: 'visited_oc_session'
+    route: '/tag/counterquest',
+    // Route is only active once the Counterquest page has been visited
+    unlockCondition: 'visited_counterquest'
   },
   'sweetbroandhellajeff': {
     label: 'Sweet Bro and Hella Jeff',
-    color: '#ff5722',
-    route: null
+    color: '#00ff00',
+    textColor: '#000000',
+    fontFamily: "'Comic Sans MS', 'Comic Sans', 'Comic Neue', cursive",
+    route: '/tag/sbahj'
   },
   'psycholonials': {
     /* Mimics the game's logo. */
@@ -161,7 +163,7 @@ const TAG_METADATA = {
     ),
     color: '#000000',
     textColor: '#ffffff',
-    route: null
+    route: '/tag/psycholonials'
   }
 };
 
@@ -242,12 +244,7 @@ const TagBadge = ({ tag, onClick }) => {
   };
   
   // If this tag has an unlock condition, hide it entirely until met
-  const conditionMet = !metadata.unlockCondition || (() => {
-    try {
-      return JSON.parse(localStorage.getItem('cc_unlocks') || '[]')
-        .includes(metadata.unlockCondition);
-    } catch { return false; }
-  })();
+  const conditionMet = !metadata.unlockCondition || CCUnlocks.has(metadata.unlockCondition);
 
   if (!conditionMet) return null;
 
@@ -291,7 +288,7 @@ const TagBadge = ({ tag, onClick }) => {
         borderRadius: '12px',
         fontSize: '0.85rem',
         fontWeight: 'bold',
-        fontFamily: "'Courier New', monospace",
+        fontFamily: metadata.fontFamily || "'Courier New', monospace",
         cursor: isClickable ? 'pointer' : 'default',
         display: 'inline-block',
         margin: '2px',

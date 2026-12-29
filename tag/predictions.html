@@ -259,15 +259,7 @@ const PredictionsPage = () => {
   const handleNavigate = path => { window.location.href = `../index.html#${path}`; };
 
   // Unlock trigger.
-  React.useEffect(() => {
-    try {
-      const existing = JSON.parse(localStorage.getItem('cc_unlocks') || '[]');
-      if (!existing.includes('visited_predictions')) {
-        localStorage.setItem('cc_unlocks',
-          JSON.stringify([...existing, 'visited_predictions']));
-      }
-    } catch {}
-  }, []);
+  React.useEffect(() => { CCUnlocks.visit(); }, []);
 
   /* Predictions data is fetched at mount and held in component state. */
   const [data, setData]   = React.useState(null);

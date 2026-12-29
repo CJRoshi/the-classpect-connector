@@ -224,3 +224,45 @@ const PUY_STOPS = [
 
 const vanimoColor = (t) => _toHex(_lerpStops(VANIMO_STOPS, t));
 const puyColor    = (t) => _toHex(_lerpStops(PUY_STOPS,    t));
+
+/* =========================
+   UNLOCK STORAGE
+   Shared helper for the cc_unlocks flag array. Page-visit unlocks are
+   registered in data/unlocks.json: { "<key>": { "page": "tag/x.html", "sound": true } }
+   and granted by calling CCUnlocks.visit() on that page.
+   ========================= */
+const CCUnlocks = {
+  KEY: 'cc_unlocks',
+  all() {
+    try { return JSON.parse(localStorage.getItem(this.KEY) || '[]'); }
+    catch { return []; }
+  },
+  has(condition) { return this.all().includes(condition); },
+  // Returns true only the first time. Plays soundPath (if given) when newly unlocked.
+  grant(condition, soundPath) {
+    try {
+      const existing = this.all();
+      if (existing.includes(condition)) return false;
+      localStorage.setItem(this.KEY, JSON.stringify([...existing, condition]));
+      if (soundPath) {
+        const a = new Audio(soundPath);
+        a.volume = 0.75;
+        a.play().catch(() => {});
+      }
+      return true;
+    } catch { return false; }
+  },
+  reset() { try { localStorage.removeItem(this.KEY); } catch {} },
+  async visit() {
+    try {
+      const root = window.location.pathname.includes('/tag/') ? '../' : './';
+      const registry = await (await fetch(root + 'data/unlocks.json')).json();
+      const path = window.location.pathname;
+      Object.entries(registry).forEach(([condition, def]) => {
+        if (def.page && path.endsWith('/' + def.page)) {
+          this.grant(condition, def.sound ? root + 'snd/ItemGetNoVoice.mp3' : null);
+        }
+      });
+    } catch {}
+  }
+};

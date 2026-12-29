@@ -645,7 +645,7 @@
         "cherubs"
       ]
     },
-    "Alt!Calliope": {
+    "al": {
       "color": "#ff0000",
       "classpect": [
         "Muse",
@@ -911,9 +911,9 @@
       "lunarsway": null,
       "reaction": [
         {
-          "text": "bark! woof! (stickers!)",
+          "text": "bark! woof! (mugs!)",
           "color": "#3b3131",
-          "link": "https://homestuckofficial.store/products/oil-dogs-sticker-sheet"
+          "link": "https://curlychopz.online/store/p/would-you-rather-white-glossy-mug"
         }
       ]
     },
@@ -925,7 +925,7 @@
       ],
       "lunarsway": "Prospit",
       "unlockable": {
-        "condition": "visited_oc_session",
+        "condition": "visited_counterquest",
         "reaction": [
           {
             "text": "[warmly] How do you do?",
@@ -934,7 +934,7 @@
         ]
       },
       "tags": [
-        "original-character"
+        "counterquest"
       ]
     },
     "Jace Ferreiro": {
@@ -945,7 +945,7 @@
       ],
       "lunarsway": "Derse",
       "unlockable": {
-        "condition": "visited_oc_session",
+        "condition": "visited_counterquest",
         "reaction": [
           {
             "text": "<haha>---<cool.> sup.",
@@ -954,7 +954,7 @@
         ]
       },
       "tags": [
-        "original-character"
+        "counterquest"
       ]
     },
     "Thorn Derosin": {
@@ -965,7 +965,7 @@
       ],
       "lunarsway": "Prospit",
       "unlockable": {
-        "condition": "visited_oc_session",
+        "condition": "visited_counterquest",
         "reaction": [
           {
             "text": "Mirë se erdhe.",
@@ -974,7 +974,7 @@
         ]
       },
       "tags": [
-        "original-character"
+        "counterquest"
       ]
     },
     "Ebony Derosin": {
@@ -985,7 +985,7 @@
       ],
       "lunarsway": "Derse",
       "unlockable": {
-        "condition": "visited_oc_session",
+        "condition": "visited_counterquest",
         "reaction": [
           {
             "text": "♨ Mirë se gjeta.",
@@ -994,7 +994,7 @@
         ]
       },
       "tags": [
-        "original-character"
+        "counterquest"
       ]
     },
     "Nunki Aerwynn": {
@@ -1005,7 +1005,7 @@
       ],
       "lunarsway": "Derse",
       "unlockable": {
-        "condition": "visited_oc_session",
+        "condition": "visited_counterquest",
         "reaction": [
           {
             "text": "oh em geeezzzzzz hi!! ö",
@@ -1014,7 +1014,7 @@
         ]
       },
       "tags": [
-        "original-character"
+        "counterquest"
       ]
     },
     "Aonara Kruxit": {
@@ -1025,7 +1025,7 @@
       ],
       "lunarsway": "Derse",
       "unlockable": {
-        "condition": "visited_oc_session",
+        "condition": "visited_counterquest",
         "reaction": [
           {
             "text": "৹8৹i! Wh°⁸° g°⁸°es there?",
@@ -1034,7 +1034,7 @@
         ]
       },
       "tags": [
-        "original-character"
+        "counterquest"
       ]
     },
     "Vérité Agtier": {
@@ -1045,7 +1045,7 @@
       ],
       "lunarsway": "Prospit",
       "unlockable": {
-        "condition": "visited_oc_session",
+        "condition": "visited_counterquest",
         "reaction": [
           {
             "text": "bonnjouuur :p",
@@ -1054,7 +1054,7 @@
         ]
       },
       "tags": [
-        "original-character"
+        "counterquest"
       ]
     },
     "Hugo Méridien": {
@@ -1065,7 +1065,7 @@
       ],
       "lunarsway": "Prospit",
       "unlockable": {
-        "condition": "visited_oc_session",
+        "condition": "visited_counterquest",
         "reaction": [
           {
             "text": "|-/-|n|nn|n. In|n|\\oressi\\|/e.",
@@ -1074,7 +1074,7 @@
         ]
       },
       "tags": [
-        "original-character"
+        "counterquest"
       ]
     },
     "Mags Octavian": {
@@ -1085,7 +1085,7 @@
       ],
       "lunarsway": "Prospit",
       "unlockable": {
-        "condition": "visited_oc_session",
+        "condition": "visited_counterquest",
         "reaction": [
           {
             "text": "Hey there, 8uddy. ;)",
@@ -1094,7 +1094,7 @@
         ]
       },
       "tags": [
-        "original-character"
+        "counterquest"
       ]
     },
     "River Aquinas": {
@@ -1105,7 +1105,7 @@
       ],
       "lunarsway": "Prospit",
       "unlockable": {
-        "condition": "visited_oc_session",
+        "condition": "visited_counterquest",
         "reaction": [
           {
             "text": "hello... are you like me...?",
@@ -1114,7 +1114,7 @@
         ]
       },
       "tags": [
-        "original-character"
+        "counterquest"
       ]
     },
     "Demir Aequals": {
@@ -1125,7 +1125,7 @@
       ],
       "lunarsway": "Derse",
       "unlockable": {
-        "condition": "visited_oc_session",
+        "condition": "visited_counterquest",
         "reaction": [
           {
             "text": "Θ_Θ hi. if y∵u'r∴ l∵∵king f∵r m∴ you'r∴ in th∴ right plac∴ ig. ign∵r∴ th∴ ∵th∴r guy.",
@@ -1134,7 +1134,7 @@
         ]
       },
       "tags": [
-        "original-character"
+        "counterquest"
       ]
     },
     "Amurex Vissen": {
@@ -1145,7 +1145,7 @@
       ],
       "lunarsway": "Derse",
       "unlockable": {
-        "condition": "visited_oc_session",
+        "condition": "visited_counterquest",
         "reaction": [
           {
             "text": "nnow look who we have here\nnnice to see someonne as cool as me",
@@ -1154,7 +1154,7 @@
         ]
       },
       "tags": [
-        "original-character"
+        "counterquest"
       ]
     },
     "Imoita Kruxit": {
@@ -1165,7 +1165,7 @@
       ],
       "lunarsway": "Derse",
       "unlockable": {
-        "condition": "visited_oc_session",
+        "condition": "visited_counterquest",
         "reaction": [
           {
             "text": "Dω ⚵ haʌe tω?",
@@ -1174,7 +1174,7 @@
         ]
       },
       "tags": [
-        "original-character"
+        "counterquest"
       ]
     },
     "Sweet Bro": {

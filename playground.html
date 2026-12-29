@@ -24,7 +24,7 @@
           ['sr_gent_of_piss'],['sr_trash_of_time'],['sr_nic_of_time'],
           ['sr_champion_of_pulchritude'],['sr_nogue_of_noid'],
           ['sr_email_of_equius'],['sr_dave_of_guy'],['sr_chump_of_shoosh'],
-          ['sr_son_of_god'],['sr_myocdonotsteal','visited_oc_session'],
+          ['sr_son_of_god'],['sr_counterquest','visited_counterquest'],
           ['visited_cherubs'],['logo_spammed']
         ];
         var set = new Set(JSON.parse(localStorage.getItem('cc_unlocks') || '[]'));
@@ -321,6 +321,30 @@ async function loadAspectAsset(asp) {
   return result;
 }
 
+/* Glowing aspect symbols — images/aspects/outline/<aspect>.svg. */
+const glowAssetCache = {};
+async function loadGlowAsset(asp, source) {
+  const key = asp.toLowerCase() + '|' + (source === 'sprite' ? 'sprite' : 'ez');
+  if (glowAssetCache[key]) return glowAssetCache[key];
+  let text = await (await fetch(`./images/aspects/outline/${asp.toLowerCase()}.svg`)).text();
+  const a = asp.toLowerCase();
+  if (source === 'sprite') {
+    text = text
+      .replace(new RegExp(`fill="${EZ_FG[a]}"`, 'gi'),        `fill="${SP_FG[a]}"`)
+      .replace(new RegExp(`flood-color="${EZ_BG[a]}"`, 'gi'), `flood-color="${SP_BG[a]}"`);
+  }
+  const vb = (text.match(/viewBox="([^"]+)"/) || [])[1];
+  const [vbX, vbY, S] = vb ? vb.split(/[\s,]+/).map(Number) : [0, 0, 100];
+  // Symbol sits at origin; the viewBox adds equal margin on each side.
+  const W = S + 2 * vbX, H = S + 2 * vbY;
+  const result = {
+    dataUrl: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(text),
+    S, W, H,
+  };
+  glowAssetCache[key] = result;
+  return result;
+}
+
 /* -------------------------------------------------------------------
    GEOMETRY HELPERS
    ------------------------------------------------------------------- */
@@ -389,6 +413,42 @@ function lerpColorHex(c1Hex, c2Hex, t) {
                   a.b + (b.b - a.b) * t);
 }
 
+/* Largest upright square that fits entirely inside a pie wedge
+   (angles aStart..aEnd, radius R, apex at (cx, cy)) with its center on the
+   wedge's bisector. Used by the "Fit inside wedge" symbol placement.
+   The wedge-within-disc region is convex for spans <= 180deg, so a square
+   fits exactly when its four corners do. Returns { x, y, size } where
+   (x, y) is the square's CENTER in canvas coordinates. */
+function fitSquareInWedge(cx, cy, R, aStart, aEnd) {
+  const mid = (aStart + aEnd) / 2;
+  const ux0 = Math.cos(aStart), uy0 = Math.sin(aStart);
+  const ux1 = Math.cos(aEnd),   uy1 = Math.sin(aEnd);
+  const cross = (ux, uy, px, py) => ux * py - uy * px;
+  const inside = (px, py) =>
+    px * px + py * py <= R * R + 1e-6 &&
+    cross(ux0, uy0, px, py) >= -1e-6 &&
+    cross(px, py, ux1, uy1) >= -1e-6;
+  const fits = (qx, qy, s) => {
+    const h = s / 2;
+    return inside(qx - h, qy - h) && inside(qx + h, qy - h)
+        && inside(qx - h, qy + h) && inside(qx + h, qy + h);
+  };
+  let best = { d: 0, size: 0 };
+  const STEPS = 240;
+  for (let n = 0; n <= STEPS; n++) {
+    const d  = (R * n) / STEPS;
+    const qx = d * Math.cos(mid), qy = d * Math.sin(mid);
+    if (!inside(qx, qy)) continue;
+    let lo = 0, hi = R * 2;
+    for (let it = 0; it < 28; it++) {
+      const m = (lo + hi) / 2;
+      if (fits(qx, qy, m)) lo = m; else hi = m;
+    }
+    if (lo > best.size) best = { d, size: lo };
+  }
+  return { x: cx + best.d * Math.cos(mid), y: cy + best.d * Math.sin(mid), size: best.size };
+}
+
 /* -------------------------------------------------------------------
    COMPOSER
 
@@ -411,6 +471,11 @@ async function buildPlaygroundSvg({
   colorBlend  = 'hard',
   shading     = 'none',          // none | dark-inner | dark-outer
   symbolSource = 'ez',           // ez | sprite — picks the disc BG table
+  symbolStyle  = 'standard',     // standard | glow — plain or glowing aspect symbols
+  discBlend    = 'hard',         // hard | smooth — multi-aspect disc backdrop: crisp wedges or an angular blend
+  symbolPlacement = 'sliced',    // sliced | fit — multi-aspect discs only:
+                                 //   sliced = one big centered symbol clipped to each wedge
+                                 //   fit    = each symbol shrunk to sit whole inside its wedge
   outputSize,
 }) {
   // Collapse empties to safe defaults so the preview always renders
@@ -447,6 +512,30 @@ async function buildPlaygroundSvg({
   await Promise.all(uniqueAsps.map(async (a) => {
     aspMap[a] = await loadAspectAsset(a);
   }));
+  const glowMap = {};
+  if (symbolStyle === 'glow') {
+    await Promise.all(uniqueAsps.map(async (a) => {
+      glowMap[a] = await loadGlowAsset(a, symbolSource);
+    }));
+  }
+
+  // <image> markup for an aspect symbol whose standard footprint is a
+  // `box`-sided square centered at (qx, qy). The glowing version is drawn
+  // larger so the symbol itself matches the standard symbol's size and the
+  // halo spills outward.
+  const symbolImage = (asp, qx, qy, box) => {
+    const g = glowMap[asp];
+    if (symbolStyle === 'glow' && g) {
+      const k    = box / Math.max(g.W, g.H);     // symbol scale (standard uses meet in the box)
+      const side = g.S * k;
+      return `<image href="${esc(g.dataUrl)}" x="${qx - side / 2}" y="${qy - side / 2}" ` +
+             `width="${side}" height="${side}" preserveAspectRatio="xMidYMid meet"/>`;
+    }
+    const data = aspMap[asp];
+    if (!data) return '';
+    return `<image href="${esc(data.dataUrl)}" x="${qx - box / 2}" y="${qy - box / 2}" ` +
+           `width="${box}" height="${box}" preserveAspectRatio="xMidYMid meet"/>`;
+  };
 
   // --- Angular ranges ---
   const SPOKE_COUNT = 24;
@@ -529,27 +618,57 @@ async function buildPlaygroundSvg({
     const asp = innerAspects[0];
     const bg = pickBg(asp, symbolSource);
     inner += `<circle cx="${cx}" cy="${cy}" r="${discR}" fill="${esc(bg)}"/>`;
-    const data = aspMap[asp];
-    if (data) {
-      inner += `<image href="${esc(data.dataUrl)}" x="${symX}" y="${symY}" `;
-      inner += `width="${symSize}" height="${symSize}" preserveAspectRatio="xMidYMid meet"/>`;
-    }
+    inner += symbolImage(asp, cx, cy, symSize);
   } else {
     // Multiple inner aspects — each wedge of the disc gets its own
     // background color + its symbol clipped to its wedge.
+    if (discBlend === 'smooth') {
+      // Same angular interpolation the ring uses: each backdrop is an anchor
+      // at the midpoint of its wedge, mixed linearly in RGB toward its neighbors.
+      const bgs = innerAspects.map((a) => pickBg(a, symbolSource));
+      const SLICES = 720, OVER = 0.0105;
+      const anchorStep = TAU / I;
+      for (let n = 0; n < SLICES; n++) {
+        const a0 = -Math.PI / 2 + (TAU * n) / SLICES;
+        const a1 = -Math.PI / 2 + (TAU * (n + 1)) / SLICES;
+        let t = (a0 + a1) / 2 + Math.PI / 2 - anchorStep / 2;
+        t = ((t % TAU) + TAU) % TAU;
+        const frac = t / anchorStep, idx = Math.floor(frac);
+        const col = lerpColorHex(bgs[idx % I], bgs[(idx + 1) % I], frac - idx);
+        inner += `<path d="${pieSlicePath(cx, cy, discR, a0 - OVER, a1 + OVER)}" fill="${esc(col)}" shape-rendering="geometricPrecision"/>`;
+      }
+      // Radial fade to soften the hub. Average the inner-aspect colors for the core.
+      const rgbs = bgs.map(hexToRgb);
+      const avg = rgbs.reduce((m, c) => ({ r: m.r + c.r / I, g: m.g + c.g / I, b: m.b + c.b / I }), { r: 0, g: 0, b: 0 });
+      const avgHex = `rgb(${Math.round(avg.r)},${Math.round(avg.g)},${Math.round(avg.b)})`;
+      defs += `<radialGradient id="disc-core" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${discR * 0.7}">` +
+                `<stop offset="0" stop-color="${avgHex}" stop-opacity="1"/>` +
+                `<stop offset="0.35" stop-color="${avgHex}" stop-opacity="0.85"/>` +
+                `<stop offset="0.7" stop-color="${avgHex}" stop-opacity="0.35"/>` +
+                `<stop offset="1" stop-color="${avgHex}" stop-opacity="0"/>` +
+              `</radialGradient>`;
+      inner += `<circle cx="${cx}" cy="${cy}" r="${discR * 0.7}" fill="url(#disc-core)"/>`;
+    } else {
+      innerRanges.forEach(([a0, a1], k) => {
+        const asp = innerAspects[k];
+        const bg  = pickBg(asp, symbolSource);
+        inner += `<path d="${pieSlicePath(cx, cy, discR, a0, a1)}" fill="${esc(bg)}"/>`;
+      });
+    }
     innerRanges.forEach(([a0, a1], k) => {
       const asp = innerAspects[k];
-      const bg  = pickBg(asp, symbolSource);
-      inner += `<path d="${pieSlicePath(cx, cy, discR, a0, a1)}" fill="${esc(bg)}"/>`;
-    });
-    innerRanges.forEach(([_, __], k) => {
-      const asp = innerAspects[k];
-      const data = aspMap[asp];
-      if (!data) return;
-      inner += `<g clip-path="url(#inner-${k})">`;
-      inner += `<image href="${esc(data.dataUrl)}" x="${symX}" y="${symY}" `;
-      inner += `width="${symSize}" height="${symSize}" preserveAspectRatio="xMidYMid meet"/>`;
-      inner += `</g>`;
+      if (!aspMap[asp]) return;
+      if (symbolPlacement === 'fit') {
+        // Whole symbol: shrink it into the largest square the wedge can hold
+        // (with a little padding) and center it there. A glow is clipped to
+        // the wedge so it can't spill onto the neighboring aspect.
+        const f = fitSquareInWedge(cx, cy, discR, a0, a1);
+        const size = f.size * 0.88;
+        const img = symbolImage(asp, f.x, f.y, size);
+        inner += symbolStyle === 'glow' ? `<g clip-path="url(#inner-${k})">${img}</g>` : img;
+        return;
+      }
+      inner += `<g clip-path="url(#inner-${k})">${symbolImage(asp, cx, cy, symSize)}</g>`;
     });
   }
 
@@ -862,6 +981,9 @@ const DEFAULT_CONFIG = {
   symbolSource: 'ez',
   classLayout:  'contiguous',
   colorBlend:   'hard',
+  symbolPlacement: 'sliced',
+  symbolStyle: 'standard',
+  discBlend: 'hard',
 };
 
 const PlaygroundPage = () => {
@@ -877,6 +999,9 @@ const PlaygroundPage = () => {
   const [colorBlend,  setColorBlend]  = React.useState(initial.colorBlend);
   const [shading,     setShading]     = React.useState('none');
   const [symbolSource, setSymbolSource] = React.useState(initial.symbolSource); // ez / sprite
+  const [symbolPlacement, setSymbolPlacement] = React.useState('sliced');          // sliced / fit
+  const [symbolStyle, setSymbolStyle] = React.useState('standard');                 // standard / glow
+  const [discBlend, setDiscBlend] = React.useState('hard');                          // hard / smooth
 
   const applyConfig = (cfg) => {
     setClasses(cfg.classes);
@@ -885,6 +1010,9 @@ const PlaygroundPage = () => {
     setSymbolSource(cfg.symbolSource);
     setClassLayout(cfg.classLayout);
     setColorBlend(cfg.colorBlend);
+    if (cfg.symbolPlacement) setSymbolPlacement(cfg.symbolPlacement);   // random configs leave these alone
+    if (cfg.symbolStyle) setSymbolStyle(cfg.symbolStyle);
+    if (cfg.discBlend) setDiscBlend(cfg.discBlend);
   };
   const randomize = () => applyConfig(buildRandomConfig());
   const clearAll  = () => applyConfig(DEFAULT_CONFIG);
@@ -915,7 +1043,7 @@ const PlaygroundPage = () => {
         const result = await buildPlaygroundSvg({
           classes, ringColors, innerAspects,
           outlineColor, outlineThickness,
-          classLayout, colorBlend, shading, symbolSource,
+          classLayout, colorBlend, shading, symbolSource, symbolStyle, discBlend, symbolPlacement,
           outputSize: 1024,
         });
         if (buildTokenRef.current === token) setSvg(result);
@@ -925,7 +1053,7 @@ const PlaygroundPage = () => {
         if (buildTokenRef.current === token) setBuilding(false);
       }
     })();
-  }, [classes, ringColors, innerAspects, outlineColor, outlineThickness, classLayout, colorBlend, shading, symbolSource]);
+  }, [classes, ringColors, innerAspects, outlineColor, outlineThickness, classLayout, colorBlend, shading, symbolSource, symbolStyle, discBlend, symbolPlacement]);
 
   const downloadSvg = () => {
     const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
@@ -1044,15 +1172,49 @@ const PlaygroundPage = () => {
                        cols={6} mobileCols={4}/>
           <div className="pg-section">
             <div className="pg-section-title">
-              <span title="The source of the colors used for the inner disc.">Disc backdrop source</span>
+              <span title="Settings for the inner disc: its backdrop colors and aspect symbols.">Inner disc</span>
             </div>
             <div className="pg-row">
+              <label title="The source of the colors used for the inner disc.">Backdrop:</label>
               <select className="pg-select" value={symbolSource}
                       onChange={(e) => setSymbolSource(e.target.value)}>
                 <option value="ez"     title="Extended Zodiac backdrop colors.">Extended Zodiac</option>
                 <option value="sprite" title="Sprite backdrop colors.">Sprite</option>
               </select>
             </div>
+            <div className="pg-row">
+              <label title="With two or more inner aspects: crisp wedges, or a smooth blend between the backdrop colors, like the ring's Blend option.">Blend:</label>
+              <select className="pg-select" value={discBlend}
+                      onChange={(e) => setDiscBlend(e.target.value)}
+                      disabled={innerAspects.length < 2}>
+                <option value="hard"   title="Each aspect's backdrop is a crisp wedge.">Hard wedges</option>
+                <option value="smooth" title="Backdrop colors mix smoothly around the disc.">Smooth blend</option>
+              </select>
+            </div>
+            <div className="pg-row">
+              <label title="Plain aspect symbols, or the glowing outlined versions. Colors follow the Backdrop source.">Symbols:</label>
+              <select className="pg-select" value={symbolStyle}
+                      onChange={(e) => setSymbolStyle(e.target.value)}>
+                <option value="standard" title="Plain symbols.">Standard</option>
+                <option value="glow"     title="Symbols with a colored outline and soft glow.">Glowing</option>
+              </select>
+            </div>
+            <div className="pg-row">
+              <label title="How aspect symbols sit in the inner disc when you pick two or more aspects.">Placement:</label>
+              <select className="pg-select" value={symbolPlacement}
+                      onChange={(e) => setSymbolPlacement(e.target.value)}
+                      disabled={innerAspects.length < 2}>
+                <option value="sliced" title="One large centered symbol per aspect, cut off at the wedge edges.">Sliced (cut off by the wedge)</option>
+                <option value="fit"    title="Each symbol is shrunk and moved so it sits whole inside its wedge.">Fit inside the wedge</option>
+              </select>
+            </div>
+            {innerAspects.length < 2 && (
+              <div className="pg-row">
+                <span className="font-courier" style={{ fontSize: '0.7rem', color: '#6b7280' }}>
+                  (Blend and Placement need 2+ inner aspects)
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="pg-section">

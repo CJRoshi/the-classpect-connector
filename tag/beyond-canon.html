@@ -178,8 +178,8 @@ const TIMELINE = {
   // Cherubs
   'Caliborn':      'M',
   'Calliope':      'MC',
-  // Alt!Calliope is Meat-exclusive — her Candy presence is Jade's body, not her
-  'Alt!Calliope':  'M',
+  // al is Meat-exclusive — her Candy presence is Jade's body, not her
+  'al':  'M',
   // Delta Kids — Meat timeline is the "Beyond" side of Beyond Canon.
   "Del'fi":        'M',
 };
@@ -196,7 +196,14 @@ const GROUP_SORT = {
   'other':        99,
 };
 
-const getGroupKey = (tags) => {
+// Characters listed here always sort to the very top of the page, ahead
+// of every group. Add the rest of the Deltas / Candy kids as they're confirmed.
+const TOP_PRIORITY = [
+  "Del'fi",
+];
+
+const getGroupKey = (tags, name) => {
+  if (TOP_PRIORITY.includes(name)) return 0;
   for (const [tag, order] of Object.entries(GROUP_SORT)) {
     if (tags.includes(tag)) return order;
   }
@@ -264,15 +271,7 @@ const BeyondCanonPage = () => {
 
   // Unlock trigger — records that the user has read the BC tag page,
   // so other pages can gate on it.
-  React.useEffect(() => {
-    try {
-      const existing = JSON.parse(localStorage.getItem('cc_unlocks') || '[]');
-      if (!existing.includes('visited_beyond_canon')) {
-        localStorage.setItem('cc_unlocks',
-          JSON.stringify([...existing, 'visited_beyond_canon']));
-      }
-    } catch {}
-  }, []);
+  React.useEffect(() => { CCUnlocks.visit(); }, []);
 
   React.useEffect(() => {
     fetch('../data/characters.json')
@@ -289,7 +288,7 @@ const BeyondCanonPage = () => {
             name,
             color: char.color,
             classpect: char.classpect,
-            groupKey: getGroupKey(char.tags || []),
+            groupKey: getGroupKey(char.tags || [], name),
           }))
           .sort((a, b) =>
             a.groupKey !== b.groupKey
