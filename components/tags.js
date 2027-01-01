@@ -150,7 +150,7 @@ const TAG_METADATA = {
     label: 'Sweet Bro and Hella Jeff',
     color: '#00ff00',
     textColor: '#000000',
-    fontFamily: "'Comic Sans MS', 'Comic Sans', 'Comic Neue', cursive",
+    fontFamily: "'Comic Sans MS', 'Comic Sans', 'Comic Relief', 'Comic Neue', cursive",
     route: '/tag/sbahj'
   },
   'psycholonials': {
