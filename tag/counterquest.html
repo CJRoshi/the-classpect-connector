@@ -56,7 +56,10 @@
     .dropdown-toggle:hover { opacity: 0.9; }
     .dropdown-content { overflow: hidden; transition: max-height 0.3s ease, opacity 0.3s ease; }
     .dropdown-content.closed { max-height: 0; opacity: 0; }
-    .dropdown-content.open { max-height: 300px; opacity: 1; }
+    .dropdown-content.open { max-height: 380px; opacity: 1; }
+    .dropdown-row.denizen-row { align-items: flex-end; margin-top: 2px; }
+    .dropdown-row.denizen-row .dropdown-label { line-height: 1.2; padding-bottom: 1px; }
+    .denizen-icon { width: 56px; height: 56px; object-fit: contain; flex-shrink: 0; display: block; }
     .dropdown-row { display: flex; align-items: center; gap: 6px; padding: 2px 0; font-family: 'Courier New', monospace; font-size: 0.75rem; color: #374151; }
     .dropdown-label { font-weight: bold; opacity: 0.6; min-width: 80px; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; }
     .dropdown-blank { color: #999; font-style: italic; }
@@ -95,13 +98,13 @@
 const defaultTheme = { bg:"#626262", contentBg:"#d0d0d0", textColor:"#000000", accentBg:"#a0a0a0", isDark:false };
 
 const PRE_SCRATCH_PLAYERS = [
-  { name:'Dawn Westwood', handle:'achromaticBlockbuster', denizen:'Asclepius', classpect:['Sylph','Heart'], moon:'Prospit', textColor:'#999999', soul:{type:'DT',color:'#F30000'}, symbol:'../images/special/oc-symbols/Dawn_Symbol.png', land:'Land of Silver and Mending', strife:'flailkind', birthday:'Sep 28', type:'human', ebony:null },
-  { name:'Jasão "Jace" Ferreiro', handle:'rushingEnchain', denizen:'Hephaestus', classpect:['Heir','Blood'], moon:'Derse', textColor:'#1B39E2', soul:{type:'INT',color:'#0000F3'}, symbol:'../images/special/oc-symbols/Jace_Symbol.png', land:'Land of Iron and Crowns', strife:'rapierkind, chiselkind, blowtrchkind', birthday:'Jun 15', type:'human', ebony:null },
-  { name:'Nunki Aerwynn', handle:'obscuraTelos', denizen:'Echidna', classpect:['Maid','Space'], moon:'Derse', textColor:'#A24875', soul:{type:'PRS',color:'#8400F3'}, symbol:'../images/special/oc-symbols/Nunki_Symbol.png', land:'Land of Thorium and Frogs', strife:'broomkind, shockingkind', birthday:'Dec 12', type:'monster', ebony:null },
-  { name:'Thorn Derosin', handle:'caprineCappuccino', denizen:'Thalassa', classpect:['Mage','Time'], moon:'Prospit', textColor:'#1B7539', soul:{type:'BRV',color:'#F38400'}, symbol:'../images/special/oc-symbols/Thorn_Symbol.png', land:'Land of Cesium and Insight', strife:'2xanykind, flamingkind', birthday:'Jan 9', type:'monster',
-    ebony:{ name:'Ebony Derosin', handle:'fracturedWildfire', denizen:'Thalassa', classpect:['Mage','Time'], moon:'Derse', textColor:'#480C57', soul:null, symbol:'../images/special/oc-symbols/Ebony_Symbol.png', land:'Land of Cesium and Insight', strife:'corupflmkind, knuxkind', birthday:'"Jan 9" (technically, Nov 20)' } },
-  { name:'Vérité Agtier', handle:'pestilentStrain', denizen:'Tawhaki', classpect:['Knight','Breath'], moon:'Prospit', textColor:'#2A6648', soul:{type:'KND',color:'#00E200'}, symbol:'../images/special/oc-symbols/virus.png', land:"Land of Gold and Shields", strife:'hckystckkind', birthday:'Sep 12', type:'troll', ebony:null },
-  { name:'Aonara Kruxit', handle:'aeronauticRockstar', denizen:'Ananke', classpect:['Thief','Doom'], moon:'Derse', textColor:'#A2752A', soul:{type:'JST',color:'#F3F300'}, symbol:'../images/special/oc-symbols/taurmini.png', land:"Land of Lead and Locks", strife:"slngshotkind", birthday:'May 7', type:'troll', ebony:null },
+  { name:'Dawn Westwood', handle:'achromaticBlockbuster', denizen:'Asclepius', denizenIcon:'Asclepius.png', classpect:['Sylph','Heart'], moon:'Prospit', textColor:'#999999', soul:{type:'DT',color:'#F30000'}, symbol:'../images/special/oc-symbols/Dawn_Symbol.png', land:'Land of Silver and Mending', strife:'flailkind', birthday:'Sep 28', type:'human', ebony:null },
+  { name:'Jasão "Jace" Ferreiro', handle:'rushingEnchain', denizen:'Hephaestus', denizenIcon:'Hephaestus_Refreshed.png', classpect:['Heir','Blood'], moon:'Derse', textColor:'#1B39E2', soul:{type:'INT',color:'#0000F3'}, symbol:'../images/special/oc-symbols/Jace_Symbol.png', land:'Land of Iron and Crowns', strife:'rapierkind, chiselkind, blowtrchkind', birthday:'Jun 15', type:'human', ebony:null },
+  { name:'Nunki Aerwynn', handle:'obscuraTelos', denizen:'Echidna', denizenIcon:'Echidna_Refreshed.png', classpect:['Maid','Space'], moon:'Derse', textColor:'#A24875', soul:{type:'PRS',color:'#8400F3'}, symbol:'../images/special/oc-symbols/Nunki_Symbol.png', land:'Land of Thorium and Frogs', strife:'broomkind, shockingkind', birthday:'Dec 12', type:'monster', ebony:null },
+  { name:'Thorn Derosin', handle:'caprineCappuccino', denizen:'Thalassa', denizenIcon:'Thalassa.png', classpect:['Mage','Time'], moon:'Prospit', textColor:'#1B7539', soul:{type:'BRV',color:'#F38400'}, symbol:'../images/special/oc-symbols/Thorn_Symbol.png', land:'Land of Cesium and Insight', strife:'2xanykind, flamingkind', birthday:'Jan 9', type:'monster',
+    ebony:{ name:'Ebony Derosin', handle:'fracturedWildfire', denizen:'Thalassa', denizenIcon:'Thalassa.png', classpect:['Mage','Time'], moon:'Derse', textColor:'#480C57', soul:null, symbol:'../images/special/oc-symbols/Ebony_Symbol.png', land:'Land of Cesium and Insight', strife:'corupflmkind, knuxkind', birthday:'"Jan 9" (technically, Nov 20)' } },
+  { name:'Vérité Agtier', handle:'pestilentStrain', denizen:'Tawhaki', denizenIcon:'Tawhaki.png', classpect:['Knight','Breath'], moon:'Prospit', textColor:'#2A6648', soul:{type:'KND',color:'#00E200'}, symbol:'../images/special/oc-symbols/virus.png', land:"Land of Gold and Shields", strife:'hckystckkind', birthday:'Sep 12', type:'troll', ebony:null },
+  { name:'Aonara Kruxit', handle:'aeronauticRockstar', denizen:'Ananke', denizenIcon:'Ananke.png', classpect:['Thief','Doom'], moon:'Derse', textColor:'#A2752A', soul:{type:'JST',color:'#F3F300'}, symbol:'../images/special/oc-symbols/taurmini.png', land:"Land of Lead and Locks", strife:"slngshotkind", birthday:'May 7', type:'troll', ebony:null },
 ];
 
 const PRE_SCRATCH_ANCESTORS = [
@@ -114,12 +117,12 @@ const PRE_SCRATCH_ANCESTORS = [
 ];
 
 const POST_SCRATCH_PLAYERS = [
-  { name:'Hugo Méridien', handle:'candorCoincidence', denizen:'Baldr', classpect:['Witch','Mind'], moon:'Prospit', textColor:'#00F3CC', soul:{type:'BRV',color:'#F38400'}, symbol:'../images/special/oc-symbols/Hugo_Symbol.png', land:'Land of Bismuth and Spires', strife:'1/2anykind', birthday:'Jul 17' },
-  { name:'Maggie "Mags" Octavian', handle:'persnicketySleuth', denizen:'Ekwensu', classpect:['Bard','Light'], moon:'Prospit', textColor:'#005784', soul:{type:'KND',color:'#00E200'}, symbol:'../images/special/oc-symbols/Mags_Symbol.png', land:'Land of Phosphor and Globes', strife:'paddlekind, batkind', birthday:'Oct 31' },
-  { name:'River Aquinas', handle:'affogatosBight', denizen:'Gjarpr', classpect:['Rogue','Hope'], moon:'Prospit', textColor:'#F30000', soul:{type:'DT',color:'#F30000'}, symbol:'../images/special/oc-symbols/River_Symbol.png', land:'Land of Neodymium and Guile', strife:'thrwstarkind, icykind', birthday:'Feb 14' },
-  { name:'Demir Aequals', handle:'aimfulRhabdomancer', denizen:'Nyx', classpect:['Seer','Void'], moon:'Derse', textColor:'#00A10C', soul:{type:'JST',color:'#F3F300'}, symbol:'../images/special/oc-symbols/Demir_Symbol.png', land:'Land of Quicksilver and Crystal', strife:'fistkind, clawkind, rockykind', birthday:'Mar 21' },
-  { name:'Amurex Vissen', handle:'oceanicTsundere', denizen:'Xipe', classpect:['Page','Life'], moon:'Derse', textColor:'#750039', soul:{type:'PRS',color:'#8400F3'}, symbol:'../images/special/oc-symbols/pisces.png', land:'Land of Carbon and Combat', strife:'2x3dentkind, harpoonkind', birthday:'Mar 9' },
-  { name:'Imoita Kruxit', handle:'reinlessEccentric', denizen:'Norea', classpect:['Prince','Rage'], moon:'Derse', textColor:'#A2752A', soul:{type:"INT",color:'#0000F3'}, symbol:'../images/special/oc-symbols/tauriborn.png', land:"Land of Brimstone and Basilisks", strife:"whipkind, riflekind", birthday:"May 7" },
+  { name:'Hugo Méridien', handle:'candorCoincidence', denizen:'Baldr', denizenIcon:'Baldr.png', classpect:['Witch','Mind'], moon:'Prospit', textColor:'#00F3CC', soul:{type:'BRV',color:'#F38400'}, symbol:'../images/special/oc-symbols/Hugo_Symbol.png', land:'Land of Bismuth and Spires', strife:'1/2anykind', birthday:'Jul 17' },
+  { name:'Maggie "Mags" Octavian', handle:'persnicketySleuth', denizen:'Ekwensu', denizenIcon:'Ekwensu.png', classpect:['Bard','Light'], moon:'Prospit', textColor:'#005784', soul:{type:'KND',color:'#00E200'}, symbol:'../images/special/oc-symbols/Mags_Symbol.png', land:'Land of Phosphor and Globes', strife:'paddlekind, batkind', birthday:'Oct 31' },
+  { name:'River Aquinas', handle:'affogatosBight', denizen:'Gjarpr', denizenIcon:'Gjarpr.png', classpect:['Rogue','Hope'], moon:'Prospit', textColor:'#F30000', soul:{type:'DT',color:'#F30000'}, symbol:'../images/special/oc-symbols/River_Symbol.png', land:'Land of Neodymium and Guile', strife:'thrwstarkind, icykind', birthday:'Feb 14' },
+  { name:'Demir Aequals', handle:'aimfulRhabdomancer', denizen:'Nyx', denizenIcon:'Nix_Refreshed.png', classpect:['Seer','Void'], moon:'Derse', textColor:'#00A10C', soul:{type:'JST',color:'#F3F300'}, symbol:'../images/special/oc-symbols/Demir_Symbol.png', land:'Land of Quicksilver and Crystal', strife:'fistkind, clawkind, rockykind', birthday:'Mar 21' },
+  { name:'Amurex Vissen', handle:'oceanicTsundere', denizen:'Xipe', denizenIcon:'Xipe_Totec.png', classpect:['Page','Life'], moon:'Derse', textColor:'#750039', soul:{type:'PRS',color:'#8400F3'}, symbol:'../images/special/oc-symbols/pisces.png', land:'Land of Carbon and Combat', strife:'2x3dentkind, harpoonkind', birthday:'Mar 9' },
+  { name:'Imoita Kruxit', handle:'reinlessEccentric', denizen:'Norea', denizenIcon:'Norea.png', classpect:['Prince','Rage'], moon:'Derse', textColor:'#A2752A', soul:{type:"INT",color:'#0000F3'}, symbol:'../images/special/oc-symbols/tauriborn.png', land:"Land of Brimstone and Basilisks", strife:"whipkind, riflekind", birthday:"May 7" },
 ];
 
 const POST_SCRATCH_ANCESTORS = [
@@ -213,10 +216,6 @@ const DropdownInfo = ({ char, onCopy }) => {
             </div>
           )}
           <div className="dropdown-row">
-            <span className="dropdown-label">DENIZEN</span>
-            {char.denizen ? <span style={{ fontFamily:'Courier New,monospace', fontSize:'0.75rem' }}>{char.denizen}</span> : <span className="dropdown-blank">—</span>}
-          </div>
-          <div className="dropdown-row">
             <span className="dropdown-label">LAND</span>
             {char.land ? <span style={{ fontFamily:'Courier New,monospace', fontSize:'0.75rem' }}>{char.land}</span> : <span className="dropdown-blank">—</span>}
           </div>
@@ -228,6 +227,15 @@ const DropdownInfo = ({ char, onCopy }) => {
             <span className="dropdown-label">BIRTHDAY</span>
             {char.birthday ? <span style={{ fontFamily:'Courier New,monospace', fontSize:'0.75rem' }}>{char.birthday}</span> : <span className="dropdown-blank">—</span>}
           </div>
+          {char.denizen && (
+            <div className="dropdown-row denizen-row">
+              <span className="dropdown-label">DENIZEN</span>
+              <span style={{ display:'flex', alignItems:'flex-end', gap:8 }}>
+                <span style={{ fontFamily:'Courier New,monospace', fontSize:'0.75rem' }}>{char.denizen}</span>
+                {char.denizenIcon && <img src={`../images/special/oc-symbols/denizens/${char.denizenIcon}`} className="denizen-icon" alt=""/>}
+              </span>
+            </div>
+          )}
         </div>
       </div>
     </div>
